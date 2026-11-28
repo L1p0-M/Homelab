@@ -53,10 +53,10 @@ class GithubWorkflow:
                 logger.info("Writing changes to github_output...")
                 try:
                     with open(github_output, 'a') as f:
-                        f.write(f"has_changes={self.data.inventory_changed or self.data.readme_changed}\n")
-                        f.write(f"pr_title={self.data.pull_request_title}")
-                        f.write(f"commit_message={self.data.commit_message}")
-                        f.write("pr_body<<EOF\n")
+                        f.write(f"has_changes={self.data.inventory_changed or self.data.readme_changed or self.data.hostvars_changed}\n")
+                        f.write(f"pr_title={self.data.pull_request_title}\n")
+                        f.write(f"commit_message={self.data.commit_message}\n")
+                        f.write("pr_body=<<EOF\n")
                         f.write(f"{content}\n")
                         f.write("EOF\n")
                     return True
