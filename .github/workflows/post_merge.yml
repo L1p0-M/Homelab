@@ -31,7 +31,7 @@ jobs:
 
       - name: Install python dependencies
         run: |
-          pip install jinja2
+          pip install jinja2 pyyaml
 
       - name: Generate new files
         env:
