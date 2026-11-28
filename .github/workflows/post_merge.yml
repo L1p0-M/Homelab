@@ -1,0 +1,52 @@
+name: Generate Ansible Inventory & App-Stacks & READMEs for VMs/LXCs
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '**/*.tf'
+      - '!**/modules/*.tf'
+      - '**/docker-compose.*'
+      - '**/metadata.*'
+      - '**/*.j2'
+
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update-files:
+    runs-on: self-hosted
+    name: Generate Ansible Inventory & App-Stacks & READMEs
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install Terraform
+        uses: hashicorp/setup-terraform@v4
+
+      - name: Generate new files
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.CF_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CF_SECRET_ACCESS_KEY }}
+        id: generate-files
+        run: |
+          python3 -u .github/workflows/scripts/generate_dynamics.py --output ansible/inventory.ini --search ./terraform --modules ./terraform/modules
+
+      - name: Create Pull Request
+        uses: peter-evans/create-pull-request@v8
+        if: steps.generate-files.outputs.has_changes == 'true'
+        with:
+          token: ${{ secrets.BOT_TOKEN }}
+          committer: "Cortana [bot] <cortana@l1p0-industries.hu>"
+          author: "Cortana [bot] <cortana@l1p0-industries.hu>"
+          assignees: "L1p0-M"
+          commit-message: "${{ steps.generate-files.outputs.commit_message }}"
+          branch: "auto_update"
+          title: "${{ steps.generate-files.outputs.pr_title }}"
+          body: "${{ steps.generate-files.outputs.pr_body }}"
+          labels: "enhancement"
