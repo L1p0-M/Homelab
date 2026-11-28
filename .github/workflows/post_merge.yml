@@ -29,6 +29,10 @@ jobs:
       - name: Install Terraform
         uses: hashicorp/setup-terraform@v4
 
+      - name: Install python dependencies
+        run: |
+          pip install jinja2
+
       - name: Generate new files
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.CF_ACCESS_KEY_ID }}
