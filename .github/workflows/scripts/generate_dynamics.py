@@ -24,7 +24,7 @@ logger = logging.getLogger("Post_Merge")
 
 @dataclass()
 class GithubOutputData:
-    """Store Github Output vars"""
+    """Track generated-file changes and GitHub workflow metadata."""
     inventory_changed: bool = False
     readme_changed: bool = False
     hostvars_changed: bool = False
@@ -34,10 +34,14 @@ class GithubOutputData:
 
 
 class GithubWorkflow:
+    """Create CI/CD change metadata and write it to the GitHub output file."""
+
     def __init__(self, dataclass):
+        """Initialize the workflow handler with shared output data."""
         self.data = dataclass
 
     def write_to_github_output(self) -> bool:
+        """Build the pull request details and publish them to GitHub Actions."""
         try:
             logger.debug(f"Inventory changed: {self.data.inventory_changed}, readmes changed: {self.data.readme_changed}, hostvars changed: {self.data.hostvars_changed}")
             if not self.generate_pr():
@@ -67,6 +71,7 @@ class GithubWorkflow:
             return False
 
     def generate_pr(self) -> bool:
+        """Generate the pull request title, commit message, and change summary."""
         logger.info("Generating PR Details...")
 
         self.data.pull_request_body = [
@@ -93,8 +98,7 @@ class GithubWorkflow:
         for part_message, changed in list_of_changes.items():
             if changed:
                 parts.append(part_message)
-                print(part_message)
-                print(parts)
+
         message = message + " & ".join(str(m) for m in parts)
         logger.debug(f"Commit message: {message}")
 
@@ -107,11 +111,15 @@ class GithubWorkflow:
 
 
 class AnsibleHostVars:
+    """Generate and compare Ansible host variable files for discovered Docker hosts."""
+
     def __init__(self, stacks: dict = {}):
+        """Initialize host variable generation for the provided stack metadata."""
         self.stacks = stacks
         self.workdir = os.environ.get("GITHUB_WORKSPACE") if os.environ.get("GITHUB_WORKSPACE", False) else os.getcwd()
 
     def generate(self) -> bool:
+        """Write generated host variable files and replace changed destination files."""
         try:
             logger.info("Generating ansible host_vars files...")
             if not isinstance(self.stacks, dict) or self.stacks == {}:
@@ -147,6 +155,7 @@ class AnsibleHostVars:
                         os.remove(file)
 
     def build_files(self) -> list:
+        """Render temporary YAML host variable files for each discovered host."""
         list_of_filenames = []
         for host, stacks in self.stacks.items():
             lines = [
@@ -191,18 +200,22 @@ class AnsibleHostVars:
 
 @dataclass(frozen=True)
 class Stacks:
-    """Store docker stacks for readme generation"""
+    """Store Docker stack and Jinja2 template paths for one host."""
     host: str
     stacks: list[str] = field(default_factory=list)
     templates: list[str] = field(default_factory=list)
 
 
 class DockerStacks:
+    """Discover Docker Compose stacks and templates in the Ansible workspace."""
+
     def __init__(self):
+        """Initialize the workspace and discovered stack registry."""
         self.workdir = os.environ.get("GITHUB_WORKSPACE") if os.environ.get("GITHUB_WORKSPACE", False) else os.getcwd()
         self.stacks = {}
 
     def find_stacks(self) -> dict:
+        """Search the workspace and group stacks and templates by guest host."""
         logger.info("Searching for docker stacks and jinja2 templates...")
         stacks = {}
         for files in sorted(pathlibpath(self.workdir).rglob("docker-compose.*")):
@@ -240,12 +253,15 @@ class DockerStacks:
 
 @dataclass(frozen=True)
 class MetadataOutput:
-    """Store metadatas"""
+    """Store metadata loaded from metadata.yaml files."""
     output: Dict[str, Any] = field(default_factory=dict)
 
 
 class HostReadme:
+    """Generate host README files from Terraform and metadata inputs."""
+
     def __init__(self, terraform_output: dict, docker_stacks: dict = {}):
+        """Initialize README generation inputs, template, and shared helpers."""
         self.workdir = os.environ.get("GITHUB_WORKSPACE") if os.environ.get("GITHUB_WORKSPACE", False) else os.getcwd()
         self.terraform_output = terraform_output
         self.readme_template = self.get_readme_template()
@@ -255,6 +271,7 @@ class HostReadme:
         self.dockerstacks = docker_stacks
 
     def generate(self) -> bool:
+        """Render host READMEs and replace destination files that have changed."""
         try:
             logger.info("Generating readmes....")
             if not (isinstance(self.terraform_output.output, dict) and self.terraform_output.output != {}):
@@ -297,6 +314,7 @@ class HostReadme:
                         os.remove(path=str(files))
 
     def get_data_from_metadata(self) -> dict:
+        """Load metadata.yaml content and group it by host name."""
         metadatas = {}
         for files in sorted(pathlibpath(self.workdir).rglob("metadata.yaml")):
             logger.debug(f"Found metadata at: {files}")
@@ -313,6 +331,7 @@ class HostReadme:
         return metadatas
 
     def get_readme_template(self):
+        """Locate and compile the Jinja2 README template."""
         template = sorted(pathlibpath(self.workdir).rglob("readme.template.j2"))[0]
         with open(str(template), 'r') as f:
             template_content = f.read()
@@ -322,6 +341,7 @@ class HostReadme:
             return Template(template_content)
 
     def generate_readme(self) -> list:
+        """Render one generated README file for each Terraform guest host."""
         try:
             tf_vars = self.terraform.process_output(output=self.terraform_output.output)
             metadata_vars = self.metadata.output
@@ -367,7 +387,10 @@ class HostReadme:
 
 
 class AnsibleInventory:
+    """Generate and update the Ansible inventory from Terraform output."""
+
     def __init__(self, terraform_output: dict, inventory_path: str = "ansible/inventory.ini"):
+        """Initialize inventory paths and Terraform/diff helper instances."""
         self.inventory_path = inventory_path
         self.terraform_output = terraform_output
         self.new_file = "./inventory.ini.new"
@@ -375,6 +398,7 @@ class AnsibleInventory:
         self.diffcheck = DiffCheck(old_file_path=self.inventory_path, new_file_path=self.new_file)
 
     def generate(self) -> bool:
+        """Create the inventory, compare it with the existing file, and replace if changed."""
         try:
             logger.info("Generating Ansible Inventory...")
             if isinstance(self.terraform_output.output, dict) and self.terraform_output.output != {}:
@@ -398,6 +422,7 @@ class AnsibleInventory:
                 os.remove("inventory.ini.new")
 
     def generate_ansible_inventory(self, vars: dict) -> list:
+        """Convert processed Terraform host data into Ansible inventory lines."""
         try:
             lines = [
                 "# ===================================================#",
@@ -449,6 +474,7 @@ class AnsibleInventory:
             return []
 
     def write_inventory_to_file(self, inventory_content: list) -> bool:
+        """Write generated inventory content to a temporary output file."""
         try:
             if inventory_content == []:
                 return False
@@ -467,16 +493,20 @@ class AnsibleInventory:
 
 @dataclass(frozen=True)
 class TerraformOutput:
-    """Store Terraform output"""
+    """Store raw Terraform output grouped by module or workspace."""
     output: Dict[str, Any] = field(default_factory=dict)
 
 
 class Terraform:
+    """Discover Terraform workspaces and normalize their JSON outputs."""
+
     def __init__(self, terraform_path: str = "terraform", modules_path: str = "terraform/modules"):
+        """Configure the Terraform search and excluded modules directories."""
         self.terraform_path = terraform_path
         self.modules_path = modules_path
 
     def process_output(self, output: dict) -> dict:
+        """Extract host configuration values from Terraform module output records."""
         logger.info("Processing terraform outputs...")
         inventory_vars = {}
         for key, values in output.items():
@@ -490,6 +520,7 @@ class Terraform:
         return inventory_vars
 
     def get_outputs(self) -> dict:
+        """Initialize Terraform workspaces and collect their JSON outputs."""
         outputs = {}
         checked_dirs = []
         project_dir = os.getcwd()
@@ -529,11 +560,15 @@ class Terraform:
 
 
 class DiffCheck:
+    """Compare files by SHA-256 digest to detect content changes."""
+
     def __init__(self, old_file_path: str, new_file_path: str):
+        """Initialize the existing and generated file paths to compare."""
         self.new_file_path = new_file_path
         self.old_file_path = old_file_path
 
     def check(self) -> bool:
+        """Return whether the new file is missing, different, or newly introduced."""
         if not os.path.exists(self.old_file_path):
             return True
         try:
@@ -549,7 +584,10 @@ class DiffCheck:
 
 
 class MasterClass:
+    """Coordinate Terraform discovery and all generated infrastructure artifacts."""
+
     def __init__(self, output_path, search_path, modules_path):
+        """Configure output and search paths and establish the workspace directory."""
         self.output_path = output_path
         self.search_path = search_path
         self.modules_path = modules_path
@@ -557,6 +595,7 @@ class MasterClass:
         logger.info(f"Working directory: {self.workdir}")
 
     def start(self) -> bool:
+        """Run inventory, README, host variable, and GitHub output generation."""
         try:
             terraform = Terraform(terraform_path=self.search_path, modules_path=self.modules_path)
             terraform_output = TerraformOutput(output=terraform.get_outputs())
