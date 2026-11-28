@@ -155,12 +155,12 @@ jobs:
           AWS_ACCESS_KEY_ID: ${{ secrets.CF_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.CF_SECRET_ACCESS_KEY }}
         run: |
-          LAST_DIR = ""
+          LAST_DIR=""
           for file in ${CHANGED_FILES}; do
             configdir=$(dirname "$file")
             echo "Validating config for $file"
             if [[ "$LAST_DIR" != "$configdir" ]]; then
-              LAST_DIR = "$configdir"
+              LAST_DIR="$configdir"
               cd "$configdir"
               terraform init
               terraform validate
