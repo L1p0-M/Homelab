@@ -10,7 +10,16 @@ from typing import Any, Dict
 from datetime import datetime
 from jinja2 import Template
 import yaml
-from logging import Logger
+import logging
+
+log_level_env = os.environ.get('DEBUG', 'INFO').upper()
+log_level = getattr(logging, log_level_env, logging.INFO)
+logging.basicConfig(
+    level=log_level,
+    format="%(asctime)s [%(levelname)s] %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S"
+)
+logger = logging.getLogger("Post_Merge")
 
 
 @dataclass()
@@ -30,13 +39,14 @@ class GithubWorkflow:
 
     def write_to_github_output(self) -> bool:
         try:
-            print(f"Inventory changed: {self.data.inventory_changed}, readmes changed: {self.data.readme_changed}, hostvars changed: {self.data.hostvars_changed}")
+            logger.debug(f"Inventory changed: {self.data.inventory_changed}, readmes changed: {self.data.readme_changed}, hostvars changed: {self.data.hostvars_changed}")
             if not self.generate_pr():
                 return False
 
             github_output = os.getenv('GITHUB_OUTPUT')
             content = "\n".join(self.data.pull_request_body)
             if github_output:
+                logger.info("Writing changes to github_output...")
                 try:
                     with open(github_output, 'a') as f:
                         f.write(f"has_changes={self.data.inventory_changed or self.data.readme_changed}\n")
@@ -48,15 +58,17 @@ class GithubWorkflow:
                     return True
 
                 except OSError as e:
-                    print(e)
+                    logger.error(e)
                     return False
             return False
 
         except Exception as e:
-            print(f"{e}")
+            logger.error(f"{e}")
             return False
 
     def generate_pr(self) -> bool:
+        logger.info("Generating PR Details...")
+
         self.data.pull_request_body = [
             "### Automated Infrastructure Documentation Update\n",
             "\nGitOps Pipeline successfully processed and updated based on the latest configuration changes.\n",
@@ -68,7 +80,7 @@ class GithubWorkflow:
             "\n---",
             "> 🤖 *Generated automatically via CI/CD Pipeline. Please review and merge.*"
         ]
-        print(self.data.pull_request_body)
+        logger.debug(self.data.pull_request_body)
 
         message = None
         if self.data.readme_changed and self.data.inventory_changed:
@@ -93,7 +105,9 @@ class AnsibleHostVars:
 
     def generate(self) -> bool:
         try:
+            logger.info("Generating ansible host_vars files...")
             if not isinstance(self.stacks, dict) or self.stacks == {}:
+                logger.warning("Cant generate ansible host_vars,because the stacks are empty! Exiting!")
                 return False
 
             new_files = self.build_files()
@@ -104,6 +118,7 @@ class AnsibleHostVars:
             for new in new_files:
                 old_file = str(pathlibpath(self.workdir).joinpath("ansible").joinpath(new.replace(".new", "")))
                 if DiffCheck(old_file_path=old_file, new_file_path=new).check():
+                    logger.info(f"{str(old_file)} is changed, replacing it with the new one...")
                     os.makedirs(name=pathlibpath(old_file).parent, exist_ok=True)
                     movefile(src=new, dst=old_file)
                     count_of_changes += 1
@@ -113,12 +128,12 @@ class AnsibleHostVars:
             return True if count_of_changes >= 1 else False
 
         except Exception as e:
-            print(f"Error while generating ansible host_vars: {e}")
+            logger.error(f"Error while generating ansible host_vars: {e}")
             return False
 
         finally:
             if new_files and new_files != []:
-                print("Cleaning up host_vars files we dont need...")
+                logger.info("Cleaning up host_vars files we dont need...")
                 for file in new_files:
                     if os.path.exists(file):
                         os.remove(file)
@@ -149,7 +164,7 @@ class AnsibleHostVars:
                     lines.append(f'  - "{template}"')
 
             text = "\n".join(lines)
-            print(text)
+            logger.debug(text)
 
             try:
                 with open(filename, "w") as f:
@@ -158,14 +173,13 @@ class AnsibleHostVars:
                 list_of_filenames.append(filename)
 
             except OSError as e:
-                print(f"Error while writing to file: {e}")
+                logger.error(f"Error while writing to file: {e}")
                 if os.path.exists(filename):
                     os.remove(path=filename)
                 return []
 
+        logger.info("New Ansible host_vars files are ready!")
         return list_of_filenames
-
-
 
 
 @dataclass(frozen=True)
@@ -182,17 +196,18 @@ class DockerStacks:
         self.stacks = {}
 
     def find_stacks(self) -> dict:
+        logger.info("Searching for docker stacks and jinja2 templates...")
         stacks = {}
         for files in sorted(pathlibpath(self.workdir).rglob("docker-compose.*")):
             path_to_stack = str(pathlibpath(files).parent.relative_to(pathlibpath(self.workdir).joinpath("ansible"), walk_up=True))
-            print(path_to_stack)
+            logger.debug(path_to_stack)
             guest = str(pathlibpath(str(path_to_stack).replace("../", "")).parts[1]).replace("_", "-")
 
             templates_pathes = []
             for template in sorted(pathlibpath(files).parent.rglob("**.j2")):
                 templates_pathes.append(str(pathlibpath(template).relative_to(pathlibpath(self.workdir).joinpath("ansible"), walk_up=True)))
 
-            print(templates_pathes)
+            logger.debug(templates_pathes)
             if guest in stacks and stacks[guest].get("stacks", None):
                 stacks[guest]["stacks"].append(path_to_stack)
                 if templates_pathes != [] and isinstance(stacks[guest].get("templates", None), list):
@@ -208,8 +223,11 @@ class DockerStacks:
         if stacks != {}:
             for guest, values in stacks.items():
                 self.stacks[guest] = Stacks(host=guest, stacks=values.get("stacks", []), templates=values.get("templates", []))
-            print(self.stacks)
+            logger.debug(self.stacks)
+            logger.info("Docker Stacks and jinja2 templates are found, continue with the generation...")
             return self.stacks
+
+        logger.warning("Not found any stacks!")
         return {}
 
 
@@ -231,13 +249,13 @@ class HostReadme:
 
     def generate(self) -> bool:
         try:
-            print("Generating readmes....")
+            logger.info("Generating readmes....")
             if not (isinstance(self.terraform_output.output, dict) and self.terraform_output.output != {}):
                 raise RuntimeError("Terraform output is empty! Exiting")
 
             self.metadata = MetadataOutput(output=self.get_data_from_metadata())
             if not (isinstance(self.metadata.output, dict) and self.metadata.output != {}):
-                print("Metadata output is empty! Genereting README without it!")
+                logger.warning("Metadata output is empty! Genereting README without it!")
 
             readme_files = self.generate_readme()
             if readme_files == []:
@@ -252,6 +270,7 @@ class HostReadme:
                     old_path = pathlibpath(self.workdir).joinpath(pathlibpath(node)).joinpath(pathlibpath(guestname)).joinpath("README.md")
                     self.diffcheck = DiffCheck(old_file_path=str(old_path), new_file_path=str(filename))
                     if self.diffcheck.check():
+                        logger.info(f"{str(old_path)} are changed! Replacing it with new one...")
                         os.makedirs(name=str(pathlibpath(old_path).parent), exist_ok=True)
                         movefile(src=str(filename), dst=str(old_path))
                         changed = True
@@ -260,26 +279,26 @@ class HostReadme:
             return changed
 
         except Exception as e:
-            print(f"An error occurred: {e}")
+            logger.error(f"An error occurred: {e}")
             return False
 
         finally:
             if readme_files != []:
+                logger.info(f"Cleaning up generated readme files we dont need...")
                 for files in readme_files:
-                    print(f"Removing generated readme file, because it matches the old one: {files}")
                     if os.path.exists(str(files)):
                         os.remove(path=str(files))
 
     def get_data_from_metadata(self) -> dict:
         metadatas = {}
         for files in sorted(pathlibpath(self.workdir).rglob("metadata.yaml")):
-            print(f"Found metadata at: {files}")
+            logger.debug(f"Found metadata at: {files}")
             try:
                 with open(files, 'r') as f:
                     yaml_data = yaml.load(f, Loader=yaml.FullLoader)
 
             except OSError as e:
-                print(e)
+                logger.error(e)
                 continue
 
             if yaml_data:
@@ -292,6 +311,7 @@ class HostReadme:
             template_content = f.read()
             if not template_content:
                 raise RuntimeError("Failed to read jinja2 template")
+            logger.info("README Template is loaded!")
             return Template(template_content)
 
     def generate_readme(self) -> list:
@@ -328,14 +348,14 @@ class HostReadme:
                             new_files.append(filename)
 
                     except OSError as e:
-                        print(e)
+                        logger.error(e)
                         continue
 
-            print("README.md successfully generated!")
+            logger.info("README.md successfully generated!")
             return new_files
 
         except Exception as e:
-            print(f"Error while generating README.md: {e}")
+            logger.error(f"Error while generating README.md: {e}")
             return []
 
 
@@ -349,21 +369,25 @@ class AnsibleInventory:
 
     def generate(self) -> bool:
         try:
+            logger.info("Generating Ansible Inventory...")
             if isinstance(self.terraform_output.output, dict) and self.terraform_output.output != {}:
                 ansible_inv = self.generate_ansible_inventory(vars=self.terraform.process_output(output=self.terraform_output.output))
                 if self.write_inventory_to_file(inventory_content=ansible_inv):
                     if self.diffcheck.check():
+                        logger.info("Ansible Inventory is changed! Replacing it with the new one...")
                         movefile(src=self.new_file, dst=self.inventory_path)
                         return True
+
+                    logger.info("No changes detected in Ansible Inventory")
                     return False
 
         except Exception as e:
-            print(f"An error occurred: {e}")
+            logger.error(f"An error occurred: {e}")
             return False
 
         finally:
             if os.path.exists("inventory.ini.new"):
-                print("Removing generated inventory file,because it matches the old one...")
+                logger.info("Removing generated inventory file,because it matches the old one...")
                 os.remove("inventory.ini.new")
 
     def generate_ansible_inventory(self, vars: dict) -> list:
@@ -409,12 +433,12 @@ class AnsibleInventory:
             lines.append("")
             content = "\n".join(lines)
 
-            print("Generating Ansible inventory file...")
-            print(content)
+            logger.info("Generating Ansible inventory file...")
+            logger.debug(content)
             return content
 
         except Exception as e:
-            print(f"Error while creating inventory: {e}")
+            logger.error(f"Error while creating inventory: {e}")
             return []
 
     def write_inventory_to_file(self, inventory_content: list) -> bool:
@@ -426,11 +450,11 @@ class AnsibleInventory:
 
             with open(output_path, "w") as inventory_file:
                 inventory_file.write(inventory_content)
-            print(f"Ansible inventory successfully written to {output_path}")
+            logger.info(f"Ansible inventory successfully written to {output_path}")
             return True
 
         except Exception as e:
-            print(f"Error writing Ansible inventory to file: {e}")
+            logger.error(f"Error writing Ansible inventory to file: {e}")
             return False
 
 
@@ -446,6 +470,7 @@ class Terraform:
         self.modules_path = modules_path
 
     def process_output(self, output: dict) -> dict:
+        logger.info("Processing terraform outputs...")
         inventory_vars = {}
         for key, values in output.items():
             if not isinstance(values, dict) or "host_info" not in values:
@@ -464,7 +489,7 @@ class Terraform:
         full_path = pathlibpath(project_dir).joinpath(self.modules_path)
         for files in sorted(pathlibpath(self.terraform_path).rglob("*.tf")):
             if full_path and pathlibpath(files).parent.is_relative_to(full_path):
-                print(f"{files} Excluded")
+                logger.debug(f"{files} Excluded")
                 continue
 
             basedir = pathlibpath(files).parent
@@ -472,7 +497,7 @@ class Terraform:
             if str(basedir) in checked_dirs:
                 continue
 
-            print(f"Found *.tf file at: {basedir}")
+            logger.info(f"Found *.tf file at: {basedir}")
             if not os.path.exists(basedir):
                 checked_dirs.append(str(basedir))
                 continue
@@ -480,6 +505,7 @@ class Terraform:
             os.chdir(basedir)
 
             try:
+                logger.info("Initializing terraform to be able to get the outputs...")
                 subprocess.run(["terraform", "init"], shell=False, check=True)
                 proc = subprocess.run(["terraform", "output", "-json"], shell=False, stdout=subprocess.PIPE, check=True)
             except subprocess.CalledProcessError:
@@ -511,7 +537,7 @@ class DiffCheck:
             return exiting_digest.hexdigest() != new_digest.hexdigest()
 
         except OSError as e:
-            print(f"Eror while comparing files with sha256: {e}")
+            logger.error(f"Eror while comparing files with sha256: {e}")
             return False
 
 
@@ -521,7 +547,7 @@ class MasterClass:
         self.search_path = search_path
         self.modules_path = modules_path
         self.workdir = os.environ.get("GITHUB_WORKSPACE") if os.environ.get("GITHUB_WORKSPACE", False) else os.getcwd()
-        print(f"Working directory: {self.workdir}")
+        logger.info(f"Working directory: {self.workdir}")
 
     def start(self) -> bool:
         try:
@@ -540,7 +566,7 @@ class MasterClass:
             return githubworkflow.write_to_github_output()
 
         except Exception as e:
-            print(e)
+            logger.error(e)
             return False
 
 
