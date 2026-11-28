@@ -56,7 +56,7 @@ class GithubWorkflow:
                         f.write(f"has_changes={self.data.inventory_changed or self.data.readme_changed or self.data.hostvars_changed}\n")
                         f.write(f"pr_title={self.data.pull_request_title}\n")
                         f.write(f"commit_message={self.data.commit_message}\n")
-                        f.write("pr_body=<<EOF\n")
+                        f.write("pr_body<<EOF\n")
                         f.write(f"{content}\n")
                         f.write("EOF\n")
                     return True
@@ -79,9 +79,9 @@ class GithubWorkflow:
             "\nGitOps Pipeline successfully processed and updated based on the latest configuration changes.\n",
             "\n---",
             "#### Updated Components\n",
-            f"- [{'x' if self.data.readme_changed else ''}] `README.md` *(rendered Jinja2 infrastructure documentation)*",
-            f"- [{'x' if self.data.inventory_changed else ''}] `inventory.ini` *(created from terraform outputs)*",
-            f"- [{'x' if self.data.hostvars_changed else ''}] `ansible host_vars` *(created from docker stacks and jinja2 templates)*",
+            f"- [{'x' if self.data.readme_changed else ' '}] `README.md` *(rendered Jinja2 infrastructure documentation)*",
+            f"- [{'x' if self.data.inventory_changed else ' '}] `inventory.ini` *(created from terraform outputs)*",
+            f"- [{'x' if self.data.hostvars_changed else ' '}] `ansible host_vars` *(created from docker stacks and jinja2 templates)*",
             "\n---",
             "> 🤖 *Generated automatically via CI/CD Pipeline. Please review and merge.*"
         ]
@@ -132,7 +132,7 @@ class AnsibleHostVars:
 
             count_of_changes = 0
             for new in new_files:
-                old_file = str(pathlibpath(self.workdir).joinpath("ansible").joinpath(new.replace(".new", "")))
+                old_file = str(pathlibpath(self.workdir).joinpath("ansible").joinpath("host_vars").joinpath(new.replace(".new", "")))
                 if DiffCheck(old_file_path=old_file, new_file_path=new).check():
                     logger.info(f"{str(old_file)} is changed, replacing it with the new one...")
                     os.makedirs(name=pathlibpath(old_file).parent, exist_ok=True)
