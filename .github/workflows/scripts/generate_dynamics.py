@@ -79,9 +79,9 @@ class GithubWorkflow:
             "\nGitOps Pipeline successfully processed and updated based on the latest configuration changes.\n",
             "\n---",
             "#### Updated Components\n",
-            f"- [{'x' if self.data.readme_changed else ''}] `README.md` *(rendered Jinja2 infrastructure documentation)*",
-            f"- [{'x' if self.data.inventory_changed else ''}] `inventory.ini` *(created from terraform outputs)*",
-            f"- [{'x' if self.data.hostvars_changed else ''}] `ansible host_vars` *(created from docker stacks and jinja2 templates)*",
+            f"- [{'x' if self.data.readme_changed else ' '}] `README.md` *(rendered Jinja2 infrastructure documentation)*",
+            f"- [{'x' if self.data.inventory_changed else ' '}] `inventory.ini` *(created from terraform outputs)*",
+            f"- [{'x' if self.data.hostvars_changed else ' '}] `ansible host_vars` *(created from docker stacks and jinja2 templates)*",
             "\n---",
             "> 🤖 *Generated automatically via CI/CD Pipeline. Please review and merge.*"
         ]
