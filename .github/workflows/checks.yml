@@ -155,12 +155,17 @@ jobs:
           AWS_ACCESS_KEY_ID: ${{ secrets.CF_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.CF_SECRET_ACCESS_KEY }}
         run: |
+          LAST_DIR=""
           for file in ${CHANGED_FILES}; do
-            echo "Validating config for $file"
             configdir=$(dirname "$file")
-            cd "$configdir"
-            terraform init
-            terraform validate
+            echo "Validating config for $file"
+            if [[ "$LAST_DIR" != "$configdir" ]]; then
+              LAST_DIR="$configdir"
+              cd "$configdir"
+              terraform init
+              terraform validate
+            fi
+            cd $GITHUB_WORKSPACE
           done
 
   gitleaks-scan:
