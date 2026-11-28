@@ -82,13 +82,21 @@ class GithubWorkflow:
         ]
         logger.debug(self.data.pull_request_body)
 
-        message = None
-        if self.data.readme_changed and self.data.inventory_changed:
-            message = "docs: Auto-Update Inventory & Readme(s)"
-        elif self.data.readme_changed and not self.data.inventory_changed:
-            message = "docs: Auto-Update Guest's README"
-        elif not self.data.readme_changed and self.data.inventory_changed:
-            message = "docs: Auto-Update Ansible Inventory"
+        list_of_changes = {
+            "README(s)": self.data.readme_changed,
+            "Ansible Inventory": self.data.inventory_changed,
+            "Ansible app-stacks": self.data.hostvars_changed
+
+        }
+        message = "chore: Auto-Update "
+        parts = []
+        for part_message, changed in list_of_changes.items():
+            if changed:
+                parts.append(part_message)
+                print(part_message)
+                print(parts)
+        message = message + " & ".join(str(m) for m in parts)
+        logger.debug(f"Commit message: {message}")
 
         if not message:
             return False
@@ -138,7 +146,6 @@ class AnsibleHostVars:
                     if os.path.exists(file):
                         os.remove(file)
 
-
     def build_files(self) -> list:
         list_of_filenames = []
         for host, stacks in self.stacks.items():
@@ -148,7 +155,7 @@ class AnsibleHostVars:
                 "# DO NOT EDIT MANUALLY - CHANGES WILL BE OVERWRITTEN #",
                 "# ===================================================#\n",
             ]
-    
+
             if len(stacks.stacks) < 1 and len(stacks.templates) < 1:
                 continue
 
@@ -284,7 +291,7 @@ class HostReadme:
 
         finally:
             if readme_files != []:
-                logger.info(f"Cleaning up generated readme files we dont need...")
+                logger.info("Cleaning up generated readme files we dont need...")
                 for files in readme_files:
                     if os.path.exists(str(files)):
                         os.remove(path=str(files))
