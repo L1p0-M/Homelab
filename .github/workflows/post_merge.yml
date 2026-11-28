@@ -39,7 +39,7 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.CF_SECRET_ACCESS_KEY }}
         id: generate-files
         run: |
-          python3 -u .github/workflows/scripts/generate_dynamics.py --output ansible/inventory.ini --search ./terraform --modules ./terraform/modules
+          python3 -u .github/workflows/scripts/generate_dynamics.py --output ansible/inventory.ini --search terraform --modules terraform/modules
 
       - name: Create Pull Request
         uses: peter-evans/create-pull-request@v8
