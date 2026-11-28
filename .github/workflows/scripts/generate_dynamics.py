@@ -132,7 +132,7 @@ class AnsibleHostVars:
 
             count_of_changes = 0
             for new in new_files:
-                old_file = str(pathlibpath(self.workdir).joinpath("ansible").joinpath(new.replace(".new", "")))
+                old_file = str(pathlibpath(self.workdir).joinpath("ansible").joinpath("host_vars").joinpath(new.replace(".new", "")))
                 if DiffCheck(old_file_path=old_file, new_file_path=new).check():
                     logger.info(f"{str(old_file)} is changed, replacing it with the new one...")
                     os.makedirs(name=pathlibpath(old_file).parent, exist_ok=True)
