@@ -9,7 +9,11 @@
   "enabledManagers": [
     "docker-compose",
     "dockerfile",
-    "github-actions"
+    "github-actions",
+    "ansible",
+    "ansible-galaxy",
+    "terraform"
+    
   ],
   "packageRules": [
     {
