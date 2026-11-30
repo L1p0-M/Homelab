@@ -124,11 +124,12 @@ jobs:
         run: |
           docker compose -f "$COMPOSE_FILE" config --images 2>/dev/null | while read img; do
             echo "Image: $img"
-            trivy image --severity HIGH,CRITICAL --ignore-unfixed --format sarif -o report.sarif "$img" 2>&1
+            trivy image --severity HIGH,CRITICAL --format sarif --exit-code 1 -o report.sarif "$img" 2>&1
           done
 
       - name: Upload Trivy scan results to GitHub Security tab
         uses: github/codeql-action/upload-sarif@v4
+        if: always()
         with:
           sarif_file: "report.sarif"
 
