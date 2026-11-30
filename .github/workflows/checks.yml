@@ -17,11 +17,13 @@ jobs:
       yaml: ${{ steps.changed-files.outputs.yaml_all_changed_files }}
       python: ${{ steps.changed-files.outputs.python_all_changed_files }}
       terraform: ${{ steps.changed-files.outputs.terraform_all_changed_files }}
+      docker_compose: ${{ steps.to-json.outputs.matrix }}
       has_changes: ${{ steps.changed-files.outputs.any_changed }}
       yaml_has_changes: ${{ steps.changed-files.outputs.yaml_any_changed }}
       ansible_has_changes: ${{ steps.changed-files.outputs.ansible_any_changed }}
       python_has_changes: ${{ steps.changed-files.outputs.python_any_changed }}
       terraform_has_changes: ${{ steps.changed-files.outputs.terraform_any_changed }}
+      docker_compose_has_changes: ${{ steps.changed-files.outputs.docker_compose_any_changed }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v7
@@ -43,6 +45,21 @@ jobs:
               - '**.py'
             terraform:
               - '**.tf'
+            docker_compose:
+              - '**.docker-compose.*'
+
+      - name: Convert to matrix
+        id: to-json
+        env:
+          FILES: ${{ steps.changed-files.outputs.docker_compose_all_changed_files }}
+        run: |
+          if [ -z "$FILES" ]; then
+            echo "matrix=[]" >> "$GITHUB_OUTPUT"
+          else
+            JSON=$(echo "$FILES" | xargs -n1 | jq -R . | jq -s -c .)
+            echo "matrix=$JSON" >> "$GITHUB_OUTPUT"
+          fi
+              
 
   check-yaml:
     runs-on: self-hosted
@@ -66,27 +83,56 @@ jobs:
             echo "Linting file: $file"
             python3 -m yamllint -d "{extends: relaxed, rules: {line-length: disable, document-start: disable, new-lines: disable}}" "$file"
 
-            filename=$(basename "$file")
-            if [[ '$filename' == 'docker-compose.yml' || '$filename' == 'docker-compose.yaml' ]]; then
-              echo "Checking Compose file: $file"
-              dir=$(dirname "$file")
-              touch "$dir/.env.ci"
+  check-compose:
+    runs-on: self-hosted
+    name: "Docker Syntax and Security Check"
+    needs: detect-changes
+    if: needs.detect-changes.outputs.docker_compose_has_changes == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        compose_file: ${{ fromJson(needs.detect-changes.outputs.docker_compose) }}
+    env:
+      COMPOSE_FILE: ${{ matrix.compose_file }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
 
-              grep -oE '\$\{?[A-Za-z0-9_]+' "$file" | tr -d '${' | sort -u | while read -r var; do
-                echo "${var}=REDACTED" >> "$dir/.env.ci"
-              done
+      - name: Setup Trivy
+        uses: aquasecurity/setup-trivy@v0.3.1
 
-              docker compose --env-file "$dir/.env.ci" -f "$file" config -q
-              response=$?
+      - name: Validate compose file
+        id: compose-check
+        run: |
+          echo "Checking Compose file: $COMPOSE_FILE"
+          dir=$(dirname "$COMPOSE_FILE")
+          touch "$dir/.env.ci"
 
-              rm -f "$dir/.env.ci"
-
-              if [ '$response' -ne 0 ]; then
-                echo "$file is not a valid compose file"
-                exit $response
-              fi
-            fi
+          grep -oE '\$\{?[A-Za-z0-9_]+' "$COMPOSE_FILE" | tr -d '${' | sort -u | while read -r var; do
+            echo "${var}=REDACTED" >> "$dir/.env.ci"
           done
+
+          docker compose --env-file "$dir/.env.ci" -f "$COMPOSE_FILE" config -q
+          response=$?
+
+          rm -f "$dir/.env.ci"
+
+          if [ '$response' -ne 0 ]; then
+            echo "$COMPOSE_FILE is not a valid compose file"
+            exit $response
+          fi
+
+      - name: Scan Vulnerabilitys in the Image
+        run: |
+          docker compose -f "$file" config --images 2>/dev/null | while read img; do
+            echo "Image: $img"
+            trivy image --severity HIGH,CRITICAL --ignore-unfixed --format sarif -o report.sarif "$img" 2>&1
+          done
+
+      - name: Upload Trivy scan results to GitHub Security tab
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: "report.sarif"
 
   check-ansible:
     runs-on: self-hosted
