@@ -48,6 +48,11 @@ jobs:
             docker_compose:
               - '**/docker-compose.*'
 
+      - name: Install jq tool
+        run: |
+          sudo apt-get update
+          sudo apt-get install jq
+
       - name: Convert to matrix
         id: to-json
         env:
