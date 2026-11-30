@@ -1,6 +1,6 @@
 services:
   ombi:
-    image: lscr.io/linuxserver/ombi:latest@sha256:877c43b00054117c23c728ad15b8bb8f9f26457155588c10dd9f38aae850d0f3
+    image: lscr.io/linuxserver/ombi:latest@sha256:d72b80ed213650db5eb6dfeb7b35449007712948292bd981a4cd87965a73ccff
     container_name: ombi
     environment:
       - PUID=1000
