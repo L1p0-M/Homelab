@@ -46,7 +46,7 @@ jobs:
             terraform:
               - '**.tf'
             docker_compose:
-              - '**.docker-compose.*'
+              - '**/docker-compose.*'
 
       - name: Convert to matrix
         id: to-json
@@ -82,6 +82,7 @@ jobs:
           for file in ${CHANGED_FILES}; do
             echo "Linting file: $file"
             python3 -m yamllint -d "{extends: relaxed, rules: {line-length: disable, document-start: disable, new-lines: disable}}" "$file"
+          done
 
   check-compose:
     runs-on: self-hosted
