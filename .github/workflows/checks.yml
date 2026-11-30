@@ -64,7 +64,6 @@ jobs:
             JSON=$(echo "$FILES" | xargs -n1 | jq -R . | jq -s -c .)
             echo "matrix=$JSON" >> "$GITHUB_OUTPUT"
           fi
-              
 
   check-yaml:
     runs-on: self-hosted
@@ -110,18 +109,8 @@ jobs:
       - name: Validate compose file
         id: compose-check
         run: |
-          echo "Checking Compose file: $COMPOSE_FILE"
-          dir=$(dirname "$COMPOSE_FILE")
-          touch "$dir/.env.ci"
-
-          grep -oE '\$\{?[A-Za-z0-9_]+' "$COMPOSE_FILE" | tr -d '${' | sort -u | while read -r var; do
-            echo "${var}=REDACTED" >> "$dir/.env.ci"
-          done
-
-          docker compose --env-file "$dir/.env.ci" -f "$COMPOSE_FILE" config -q
+          docker compose -f "$COMPOSE_FILE" config --no-interpolate -q
           response=$?
-
-          rm -f "$dir/.env.ci"
 
           if [ '$response' -ne 0 ]; then
             echo "$COMPOSE_FILE is not a valid compose file"
@@ -130,7 +119,7 @@ jobs:
 
       - name: Scan Vulnerabilitys in the Image
         run: |
-          docker compose -f "$file" config --images 2>/dev/null | while read img; do
+          docker compose -f "$COMPOSE_FILE" config --images 2>/dev/null | while read img; do
             echo "Image: $img"
             trivy image --severity HIGH,CRITICAL --ignore-unfixed --format sarif -o report.sarif "$img" 2>&1
           done
