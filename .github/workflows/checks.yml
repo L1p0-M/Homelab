@@ -144,6 +144,7 @@ jobs:
         if: always()
         with:
           sarif_file: "report.sarif"
+          category: "${{ matrix.compose_file }}"
 
   check-ansible:
     runs-on: self-hosted
