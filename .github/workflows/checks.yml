@@ -102,6 +102,7 @@ jobs:
     permissions:
       contents: read
       security-events: write
+      pull-requests: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -133,18 +134,25 @@ jobs:
           ignore-unfixed: true
           scan-type: 'image'
           image-ref: ${{ steps.get-image.outputs.compose_image }}
-          format: 'sarif'
-          output: 'report.sarif'
+          format: 'table'
+          output: 'report.txt'
           severity: 'CRITICAL, HIGH'
           skip-setup-trivy: true
           exit-code: 1
 
-      - name: Upload Trivy scan results to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@v4
+      - name: Post Trivy results as PR comment
+        uses: marocchino/sticky-pull-request-comment@v3.0.5
         if: always()
         with:
-          sarif_file: "report.sarif"
-          category: "${{ matrix.compose_file }}"
+          header: ${{ matrix.compose_file }} - Trivy Vulnerability Scan
+          message: |
+            ### 🛡️ Trivy Vulnerability Scan - ${{ steps.get-image.outputs.compose_image }}
+            <details>
+            <summary>Open report</summary>
+            ```text
+            \ {{{report.txt}}}
+            ```
+            </details>
 
       - name: Upload trivy report as a Github artifact
         uses: actions/upload-artifact@v4
