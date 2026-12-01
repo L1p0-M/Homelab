@@ -146,14 +146,14 @@ jobs:
         with:
           header: ${{ matrix.compose_file }} - Trivy Vulnerability Scan
           GITHUB_TOKEN: ${{ secrets.BOT_TOKEN }}
-          path: report.txt
+          path: "report.txt"
           message: |
             ### 🛡️ Trivy Vulnerability Scan - ${{ steps.get-image.outputs.compose_image }}
             <details>
             <summary>Open report</summary>
 
             ```text
-            \ {{{content}}}
+            {{{content}}}
             ```
 
             </details>
@@ -163,7 +163,7 @@ jobs:
         if: always()
         with:
           name: trivy-report
-          path: "report.sarif"
+          path: "report.txt"
           retention-days: 20
 
   check-ansible:
