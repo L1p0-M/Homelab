@@ -119,7 +119,7 @@ jobs:
             echo "$COMPOSE_FILE is not a valid compose file"
             exit $response
           fi
-      
+
       - name: Get Image name from compose file
         id: get-image
         run: |
