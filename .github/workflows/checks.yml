@@ -146,13 +146,14 @@ jobs:
         with:
           header: ${{ matrix.compose_file }} - Trivy Vulnerability Scan
           GITHUB_TOKEN: ${{ secrets.BOT_TOKEN }}
+          path: report.txt
           message: |
             ### 🛡️ Trivy Vulnerability Scan - ${{ steps.get-image.outputs.compose_image }}
             <details>
             <summary>Open report</summary>
 
             ```text
-            \ {{{report.txt}}}
+            \ {{{content}}}
             ```
 
             </details>
