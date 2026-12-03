@@ -114,12 +114,6 @@ jobs:
         id: compose-check
         run: |
           docker compose -f "$COMPOSE_FILE" config --no-interpolate -q
-          response=$?
-
-          if [ '$response' -ne 0 ]; then
-            echo "$COMPOSE_FILE is not a valid compose file"
-            exit $response
-          fi
 
       - name: Get Image name from compose file
         id: get-image
@@ -145,8 +139,10 @@ jobs:
         uses: marocchino/sticky-pull-request-comment@v3.0.5
         if: always()
         with:
-          header: ${{ matrix.compose_file }} - Trivy Vulnerability Scan
+          header: "${{ matrix.compose_file }} - Trivy Vulnerability Scan"
           GITHUB_TOKEN: ${{ secrets.BOT_TOKEN }}
+          hide_and_recreate: true
+          hide_classify: "OUTDATED"
           path: "${{ github.workspace }}/report.txt"
           message: |
             ### 🛡️ Trivy Vulnerability Scan - ${{ steps.get-image.outputs.compose_image }}
@@ -164,7 +160,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: trivy-report
+          name: trivy-report-${{ matrix.compose_file }}
           path: "${{ github.workspace }}/report.txt"
           retention-days: 20
 
