@@ -142,7 +142,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: trivy-report-${{ github.job }}
+          name: trivy-report-${{ strategy.job-index }}
           path: "${{ github.workspace }}/report.txt"
           retention-days: 20
 
