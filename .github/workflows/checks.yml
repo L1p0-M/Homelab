@@ -152,7 +152,8 @@ jobs:
             <details>
             <summary>Open report</summary>
 
-            ```text
+            ```
+
             {{{content}}}
             ```
 
