@@ -138,6 +138,7 @@ jobs:
           output: "${{ github.workspace }}/report.txt"
           severity: "CRITICAL,HIGH"
           skip-setup-trivy: true
+          hide-progress: true
           exit-code: 1
 
       - name: Post Trivy results as PR comment
