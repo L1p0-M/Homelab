@@ -124,6 +124,8 @@ jobs:
       - name: Scan Vulnerabilitys in the Image
         id: trivy-scan
         uses: aquasecurity/trivy-action@v0.36.0
+        env:
+          TRIVY_DISABLE_VEX_NOTICE: true
         with:
           ignore-unfixed: true
           scan-type: "image"
@@ -134,6 +136,15 @@ jobs:
           skip-setup-trivy: true
           hide-progress: true
           exit-code: 1
+
+      - name: Upload trivy report as a Github artifact
+        id: upload-artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trivy-report-${{ github.job }}
+          path: "${{ github.workspace }}/report.txt"
+          retention-days: 20
 
       - name: Post Trivy results as PR comment
         uses: marocchino/sticky-pull-request-comment@v3.0.5
@@ -154,15 +165,8 @@ jobs:
             {{{content}}}
             ```
 
+            > Artifact report is available for [Download](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts/${{ steps.upload-artifact.outputs.artifact-id }})
             </details>
-
-      - name: Upload trivy report as a Github artifact
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: trivy-report-${{ matrix.compose_file }}
-          path: "${{ github.workspace }}/report.txt"
-          retention-days: 20
 
   check-ansible:
     runs-on: self-hosted
