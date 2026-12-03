@@ -132,11 +132,11 @@ jobs:
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           ignore-unfixed: true
-          scan-type: 'image'
+          scan-type: "image"
           image-ref: ${{ steps.get-image.outputs.compose_image }}
-          format: 'table'
-          output: '${{ github.workspace }}/report.txt'
-          severity: 'CRITICAL, HIGH'
+          format: "table"
+          output: "${{ github.workspace }}/report.txt"
+          severity: "CRITICAL,HIGH"
           skip-setup-trivy: true
           exit-code: 1
 
