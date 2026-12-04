@@ -17,11 +17,13 @@ jobs:
       yaml: ${{ steps.changed-files.outputs.yaml_all_changed_files }}
       python: ${{ steps.changed-files.outputs.python_all_changed_files }}
       terraform: ${{ steps.changed-files.outputs.terraform_all_changed_files }}
+      docker_compose: ${{ steps.to-json.outputs.matrix }}
       has_changes: ${{ steps.changed-files.outputs.any_changed }}
       yaml_has_changes: ${{ steps.changed-files.outputs.yaml_any_changed }}
       ansible_has_changes: ${{ steps.changed-files.outputs.ansible_any_changed }}
       python_has_changes: ${{ steps.changed-files.outputs.python_any_changed }}
       terraform_has_changes: ${{ steps.changed-files.outputs.terraform_any_changed }}
+      docker_compose_has_changes: ${{ steps.changed-files.outputs.docker_compose_any_changed }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v7
@@ -43,6 +45,25 @@ jobs:
               - '**.py'
             terraform:
               - '**.tf'
+            docker_compose:
+              - '**/docker-compose.*'
+
+      - name: Install jq tool
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install jq -y
+
+      - name: Convert to matrix
+        id: to-json
+        env:
+          FILES: ${{ steps.changed-files.outputs.docker_compose_all_changed_files }}
+        run: |
+          if [ -z "$FILES" ]; then
+            echo "matrix=[]" >> "$GITHUB_OUTPUT"
+          else
+            JSON=$(echo "$FILES" | xargs -n1 | jq -R . | jq -s -c .)
+            echo "matrix=$JSON" >> "$GITHUB_OUTPUT"
+          fi
 
   check-yaml:
     runs-on: self-hosted
@@ -65,28 +86,95 @@ jobs:
           for file in ${CHANGED_FILES}; do
             echo "Linting file: $file"
             python3 -m yamllint -d "{extends: relaxed, rules: {line-length: disable, document-start: disable, new-lines: disable}}" "$file"
-
-            filename=$(basename "$file")
-            if [[ '$filename' == 'docker-compose.yml' || '$filename' == 'docker-compose.yaml' ]]; then
-              echo "Checking Compose file: $file"
-              dir=$(dirname "$file")
-              touch "$dir/.env.ci"
-
-              grep -oE '\$\{?[A-Za-z0-9_]+' "$file" | tr -d '${' | sort -u | while read -r var; do
-                echo "${var}=REDACTED" >> "$dir/.env.ci"
-              done
-
-              docker compose --env-file "$dir/.env.ci" -f "$file" config -q
-              response=$?
-
-              rm -f "$dir/.env.ci"
-
-              if [ '$response' -ne 0 ]; then
-                echo "$file is not a valid compose file"
-                exit $response
-              fi
-            fi
           done
+
+  check-compose:
+    runs-on: self-hosted
+    name: "Docker Syntax and Security Check"
+    needs: detect-changes
+    if: needs.detect-changes.outputs.docker_compose_has_changes == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        compose_file: ${{ fromJson(needs.detect-changes.outputs.docker_compose) }}
+    env:
+      COMPOSE_FILE: ${{ matrix.compose_file }}
+    permissions:
+      contents: read
+      security-events: write
+      pull-requests: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Trivy
+        uses: aquasecurity/setup-trivy@v0.3.1
+
+      - name: Validate compose file
+        id: compose-check
+        run: |
+          docker compose -f "$COMPOSE_FILE" config --no-interpolate -q
+
+      - name: Get Image name from compose file
+        id: get-image
+        run: |
+          IMAGE=$(docker compose -f "$COMPOSE_FILE" config --images)
+          echo "compose_image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+      - name: Scan Vulnerabilitys in the Image
+        id: trivy-scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        env:
+          TRIVY_DISABLE_VEX_NOTICE: true
+        with:
+          ignore-unfixed: true
+          scan-type: "image"
+          image-ref: ${{ steps.get-image.outputs.compose_image }}
+          format: "table"
+          output: "${{ github.workspace }}/report.txt"
+          severity: "CRITICAL,HIGH"
+          skip-setup-trivy: true
+          hide-progress: true
+          exit-code: 0
+
+      - name: Upload trivy report as a Github artifact
+        id: upload-artifact
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: trivy-report-${{ strategy.job-index }}
+          path: "${{ github.workspace }}/report.txt"
+          retention-days: 20
+
+      - name: Make sure the report is not too long for a PR comment
+        id: truncate-report
+        run: |
+          if [ $(wc -c < "${{ github.workspace }}/report.txt") -gt 65000 ]; then
+            head -c 65000 "${{ github.workspace }}/report.txt" > "${{ github.workspace }}/report_truncated.txt"
+            printf '\n\n*Output truncated to fit GitHub comment limit!!*' >> "${{ github.workspace }}/report_truncated.txt"
+          else
+            cp "${{ github.workspace }}/report.txt" "${{ github.workspace }}/report_truncated.txt"
+          fi
+
+      - name: Post Trivy results as PR comment
+        uses: marocchino/sticky-pull-request-comment@v3.0.5
+        if: always()
+        with:
+          header: "${{ matrix.compose_file }} - Trivy Vulnerability Scan"
+          GITHUB_TOKEN: ${{ secrets.BOT_TOKEN }}
+          path: "${{ github.workspace }}/report_truncated.txt"
+          message: |
+            ### 🛡️ Trivy Vulnerability Scan - ${{ steps.get-image.outputs.compose_image }}
+            <details>
+            <summary>Open report</summary>
+
+            ```
+
+            {{{content}}}
+            ```
+
+            > Artifact report is available for [Download](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts/${{ steps.upload-artifact.outputs.artifact-id }})
+            </details>
 
   check-ansible:
     runs-on: self-hosted
