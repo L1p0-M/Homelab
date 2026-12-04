@@ -364,8 +364,7 @@ class HostReadme:
                     }
 
                     output = self.readme_template.render(
-                        data=data,
-                        generation_date=datetime.now().strftime("%Y-%m-%d")
+                        data=data
                     )
 
                     filename = f'{node}--{guest.get("hostname").replace("-", "_")}_generated-README.md'
