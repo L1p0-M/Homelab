@@ -7,7 +7,6 @@ import json
 import subprocess
 from dataclasses import dataclass, field
 from typing import Any, Dict
-from datetime import datetime
 from jinja2 import Template
 import yaml
 import logging
@@ -364,8 +363,7 @@ class HostReadme:
                     }
 
                     output = self.readme_template.render(
-                        data=data,
-                        generation_date=datetime.now().strftime("%Y-%m-%d")
+                        data=data
                     )
 
                     filename = f'{node}--{guest.get("hostname").replace("-", "_")}_generated-README.md'
