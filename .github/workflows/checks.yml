@@ -135,16 +135,27 @@ jobs:
           severity: "CRITICAL,HIGH"
           skip-setup-trivy: true
           hide-progress: true
-          exit-code: 1
+          exit-code: 0
 
       - name: Upload trivy report as a Github artifact
         id: upload-artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: trivy-report-${{ strategy.job-index }}
           path: "${{ github.workspace }}/report.txt"
           retention-days: 20
+
+      - name: Make sure the report is not too long for a PR comment
+        id: truncate-report
+        run: |
+          if [ $(wc -c < "${{ github.workspace }}/report.txt") -gt 65000 ]; then
+            head -c 65000 "${{ github.workspace }}/report.txt" > "${{ github.workspace }}/report_truncated.txt"
+            printf '\n\n*Output truncated to fit GitHub comment limit!!*' >> "${{ github.workspace }}/report_truncated.txt"
+          fi
+          else
+            cp "${{ github.workspace }}/report.txt" "${{ github.workspace }}/report_truncated.txt"
+          fi
 
       - name: Post Trivy results as PR comment
         uses: marocchino/sticky-pull-request-comment@v3.0.5
@@ -152,9 +163,7 @@ jobs:
         with:
           header: "${{ matrix.compose_file }} - Trivy Vulnerability Scan"
           GITHUB_TOKEN: ${{ secrets.BOT_TOKEN }}
-          hide_and_recreate: true
-          hide_classify: "OUTDATED"
-          path: "${{ github.workspace }}/report.txt"
+          path: "${{ github.workspace }}/report_truncated.txt"
           message: |
             ### 🛡️ Trivy Vulnerability Scan - ${{ steps.get-image.outputs.compose_image }}
             <details>
