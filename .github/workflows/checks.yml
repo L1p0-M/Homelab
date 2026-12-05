@@ -75,13 +75,12 @@ jobs:
                   print(f"Error running command for file {file}: {e}")
                   continue
 
-              print(f"Images for {file}: {image}")
               for img in image:
                   matrix_output.append({
                     "file": file,
                     "image": img
                   })
-          print(f"Final matrix output: {json.dumps(matrix_output)}")
+
           if os.environ.get("GITHUB_OUTPUT"):
               with open(os.environ["GITHUB_OUTPUT"], "a") as f:
                   f.write(f"matrix={json.dumps(matrix_output)}\n")
