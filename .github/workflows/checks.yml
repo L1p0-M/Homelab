@@ -119,7 +119,8 @@ jobs:
     if: needs.detect-changes.outputs.docker_compose_has_changes == 'true'
     strategy:
       fail-fast: false
-      matrix: ${{ fromJson(needs.detect-changes.outputs.docker_compose) }}
+      matrix:
+        include: ${{ fromJson(needs.detect-changes.outputs.docker_compose) }}
     env:
       IMAGE: ${{ matrix.image }}
       COMPOSE_FILE: ${{ matrix.file }}
