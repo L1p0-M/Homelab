@@ -6,91 +6,91 @@ module "domains" {
 
   records = {
     "bitwarden" = {
-      name     = "bitwarden"
+      name     = "bitwarden.@"
       type     = "CNAME"
       content  = "@"
       proxied  = true
       comment  = ""
     },
     "portfolio" = {
-      name     = "portfolio"
+      name     = "portfolio.@"
       type     = "CNAME"
       content  = "@"
       proxied  = true
       comment  = ""
     },
     "bookshelf" = {
-      name    = "bookshelf"
+      name    = "bookshelf.@"
       type    = "CNAME"
       content = "@"
       proxied = true
       comment = ""
     },
     "contact" = {
-      name    = "contact"
+      name    = "contact.@"
       type    = "CNAME"
       content = "@"
       proxied = true
       comment = ""
     },
     "docs" = {
-      name    = "docs"
+      name    = "docs.@"
       type    = "CNAME"
       content = "@"
       proxied = true
       comment = ""
     },
     "hassio" = {
-      name    = "hassio"
+      name    = "hassio.@"
       type    = "CNAME"
       content = "@"
       proxied = true
       comment = ""
     },
     "ombi" = {
-      name    = "ombi"
+      name    = "ombi.@"
       type    = "CNAME"
       content = "@"
       proxied = true
       comment = ""
     },
     "recept" = {
-      name    = "recept"
+      name    = "recept.@"
       type    = "CNAME"
       content = "@"
       proxied = true
       comment = ""
     },
     "themes" = {
-      name    = "themes"
+      name    = "themes.@"
       type    = "CNAME"
       content = "@"
       proxied = true
       comment = ""
     },
     "vpn" = {
-      name    = "vpn"
+      name    = "vpn.@"
       type    = "CNAME"
       content = "@"
       proxied = false
       comment = ""
     },
     "movies" = {
-      name    = "movies"
+      name    = "movies.@"
       type    = "CNAME"
       content = "@"
       proxied = true
       comment = ""
     },
     "minecraft" = {
-      name    = "minecraft"
+      name    = "minecraft.@"
       type    = "CNAME"
       content = "@"
       proxied = false
       comment = ""
     },
     "local" = {
-      name    = "*.local"
+      name    = "*.local.@"
       type    = "A"
       content = "192.168.1.24"
       proxied = false
