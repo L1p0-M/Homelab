@@ -49,7 +49,7 @@ jobs:
               - '**/docker-compose.*'
 
       - name: Convert to matrix
-        if: steps.changed-files.outputs.docker_compose_has_changes == 'true'
+        if: steps.changed-files.outputs.docker_compose_any_changed == 'true'
         id: to-json
         env:
           FILES: ${{ steps.changed-files.outputs.docker_compose_all_changed_files }}
