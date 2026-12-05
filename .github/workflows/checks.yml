@@ -119,11 +119,10 @@ jobs:
     if: needs.detect-changes.outputs.docker_compose_has_changes == 'true'
     strategy:
       fail-fast: false
-      matrix:
-        includes: ${{ fromJson(needs.detect-changes.outputs.docker_compose) }}
+      matrix: ${{ fromJson(needs.detect-changes.outputs.docker_compose) }}
     env:
-      IMAGE: ${{ fromJSON(toJSON(matrix)).image }}
-      COMPOSE_FILE: ${{ fromJSON(toJSON(matrix)).file }}
+      IMAGE: ${{ matrix.image }}
+      COMPOSE_FILE: ${{ matrix.file }}
     permissions:
       contents: read
       pull-requests: write
