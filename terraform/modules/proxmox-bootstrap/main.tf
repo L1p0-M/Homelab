@@ -16,6 +16,7 @@ resource "proxmox_download_file" "latest_ubuntu_26_vm" {
   node_name    = var.node_config.node_name
   url          = "https://cloud-images.ubuntu.com/resolute/current/resolute-server-cloudimg-amd64.img"
   file_name    = "resolute-server-cloudimg-amd64.qcow2"
+  overwrite    = false
 
 }
 
@@ -25,6 +26,7 @@ resource "proxmox_download_file" "latest_alpine_vm" {
   node_name    = var.node_config.node_name
   url          = "https://dl-cdn.alpinelinux.org/alpine/latest-stable/releases/cloud/alpine-3.24.2-x86_64-cloudinit-metal-r0.qcow2"
   file_name    = "alpine-cloudimg-amd64.qcow2"
+  overwrite    = false
 
 }
 
@@ -33,6 +35,7 @@ resource "proxmox_download_file" "latest_debian_13_lxc" {
   datastore_id = var.template_storage.image
   node_name    = var.node_config.node_name
   url          = "http://download.proxmox.com/images/system/debian-13-standard_13.6-1_amd64.tar.zst"
+  overwrite    = false
 
 }
 
@@ -42,6 +45,7 @@ resource "proxmox_virtual_environment_vm" "ubuntu_template" {
   node_name = var.node_config.node_name
   template  = true
   description = "CloudInit template VM"
+  started     = false
   tags        = ["terraform", "ubuntu", "cloudinit"]
   keyboard_layout = "hu"
 
@@ -87,6 +91,7 @@ resource "proxmox_virtual_environment_vm" "alpine_template" {
   vm_id     = 998
   node_name = var.node_config.node_name
   template  = true
+  started   = false
   description = "CloudInit template VM"
   tags        = ["terraform", "alpine", "cloudinit"]
   keyboard_layout = "hu"
@@ -132,6 +137,7 @@ resource "proxmox_virtual_environment_container" "lxc_template" {
   node_name    = var.node_config.node_name
   vm_id        = 997
   template     = true
+  started      = false
   description  = "Template LXC"
   tags         = ["terraform", "debian", "cloudinit"]
   unprivileged = true
