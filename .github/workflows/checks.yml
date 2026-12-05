@@ -48,22 +48,45 @@ jobs:
             docker_compose:
               - '**/docker-compose.*'
 
-      - name: Install jq tool
-        run: |
-          sudo apt-get update -y
-          sudo apt-get install jq -y
-
       - name: Convert to matrix
+        if: steps.changed-files.outputs.docker_compose_any_changed == 'true'
         id: to-json
         env:
           FILES: ${{ steps.changed-files.outputs.docker_compose_all_changed_files }}
+        shell: python
         run: |
-          if [ -z "$FILES" ]; then
-            echo "matrix=[]" >> "$GITHUB_OUTPUT"
-          else
-            JSON=$(echo "$FILES" | xargs -n1 | jq -R . | jq -s -c .)
-            echo "matrix=$JSON" >> "$GITHUB_OUTPUT"
-          fi
+          import os
+          import json
+          import subprocess
+          from sys import exit
+
+          files = os.environ.get("FILES", "")
+          if not files:
+              print("No files found. Exiting.")
+              exit(1)
+
+          matrix_output = []
+          for file in files.split():
+              images = []
+              get_image_command = ["docker", "compose", "-f", file, "config", "--images", "--no-interpolate"]
+              try:
+                  image = subprocess.run(get_image_command, capture_output=True, text=True, check=True).stdout.strip().splitlines()
+              except subprocess.CalledProcessError as e:
+                  print(f"Error running command for file {file}: {e}")
+                  continue
+
+              for img in image:
+                  matrix_output.append({
+                    "file": file,
+                    "image": img
+                  })
+
+          if os.environ.get("GITHUB_OUTPUT"):
+              with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+                  f.write(f"matrix={json.dumps(matrix_output)}\n")
+          else:
+              print("GITHUB_OUTPUT environment variable is not set. Cannot write output.")
+              exit(1)
 
   check-yaml:
     runs-on: self-hosted
@@ -96,12 +119,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        compose_file: ${{ fromJson(needs.detect-changes.outputs.docker_compose) }}
+        include: ${{ fromJson(needs.detect-changes.outputs.docker_compose) }}
     env:
-      COMPOSE_FILE: ${{ matrix.compose_file }}
+      IMAGE: ${{ matrix.image }}
+      COMPOSE_FILE: ${{ matrix.file }}
     permissions:
       contents: read
-      security-events: write
       pull-requests: write
     steps:
       - name: Checkout repository
@@ -115,12 +138,6 @@ jobs:
         run: |
           docker compose -f "$COMPOSE_FILE" config --no-interpolate -q
 
-      - name: Get Image name from compose file
-        id: get-image
-        run: |
-          IMAGE=$(docker compose -f "$COMPOSE_FILE" config --images)
-          echo "compose_image=$IMAGE" >> "$GITHUB_OUTPUT"
-
       - name: Scan Vulnerabilitys in the Image
         id: trivy-scan
         uses: aquasecurity/trivy-action@v0.36.0
@@ -129,7 +146,7 @@ jobs:
         with:
           ignore-unfixed: true
           scan-type: "image"
-          image-ref: ${{ steps.get-image.outputs.compose_image }}
+          image-ref: ${{ env.IMAGE }}
           format: "table"
           output: "${{ github.workspace }}/report.txt"
           severity: "CRITICAL,HIGH"
@@ -160,11 +177,11 @@ jobs:
         uses: marocchino/sticky-pull-request-comment@v3.0.5
         if: always()
         with:
-          header: "${{ matrix.compose_file }} - Trivy Vulnerability Scan"
+          header: "${{ env.IMAGE }} - Trivy Vulnerability Scan"
           GITHUB_TOKEN: ${{ secrets.BOT_TOKEN }}
           path: "${{ github.workspace }}/report_truncated.txt"
           message: |
-            ### 🛡️ Trivy Vulnerability Scan - ${{ steps.get-image.outputs.compose_image }}
+            ### 🛡️ Trivy Vulnerability Scan - ${{ env.IMAGE }}
             <details>
             <summary>Open report</summary>
 
