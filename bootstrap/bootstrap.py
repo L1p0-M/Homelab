@@ -15,8 +15,9 @@ logging.basicConfig(
 )
 logger = logging.getLogger("Bootstrap")
 
-'''Go to the root of the repository.'''
+
 def go_to_repo_root() -> bool:
+    '''Go to the root of the repository.'''
     try:
         repo_root = subprocess.check_output(["git", "rev-parse", "--show-toplevel"]).decode().strip()
         os.chdir(repo_root)
@@ -27,8 +28,9 @@ def go_to_repo_root() -> bool:
         logger.error(f"Failed to change directory to repository root: {e}")
         return False
 
-'''Run the infrastructure bootstrap using Terraform.'''
+
 def run_infrastructure_bootstrap() -> bool:
+    '''Run the infrastructure bootstrap using Terraform.'''
     logger.info("Running infrastructure bootstrap...")
     if not os.path.exists("terraform") or not os.path.isdir("terraform"):
         logger.error("Terraform directory not found. Please ensure you are in the correct directory.")
@@ -52,8 +54,9 @@ def run_infrastructure_bootstrap() -> bool:
     logger.info("Terraform bootstrap completed successfully.")
     return True
 
-'''Retrieve IPs from Terraform outputs.'''
+
 def get_ips_from_terraform() -> dict:
+    '''Retrieve IPs from Terraform outputs.'''
     logger.info("Retrieving IPs from Terraform outputs...")
     ips = {}
     try:
@@ -91,8 +94,9 @@ def get_ips_from_terraform() -> dict:
     logger.info("Successfully retrieved IPs from Terraform outputs.")
     return ips
 
-'''Wait until all Guests are available by pinging their IPs.'''
+
 def wait_until_ready(ips: dict) -> bool:
+    '''Wait until all Guests are available by pinging their IPs.'''
     logger.info("Waiting for all Guests to be available...")
     for name, ip in ips.items():
         logger.info(f"Checking availability of Guest: '{name}' at IP: '{ip}'...")
@@ -116,13 +120,14 @@ def wait_until_ready(ips: dict) -> bool:
     logger.info("All Guests are available.")
     return True
 
-'''Run the Ansible site playbook to configure the Guests.'''
+
 def run_site_playbook() -> bool:
+    '''Run the Ansible site playbook to configure the Guests.'''
     logger.info("Running Ansible site playbook...")
     if not os.path.exists("ansible") or not os.path.isdir("ansible"):
         logger.error("Ansible directory not found. Exiting.")
         return False
-    
+
     os.chdir("ansible")
     logger.info("Changed working directory to 'ansible' for playbook execution.")
 
@@ -146,8 +151,9 @@ def run_site_playbook() -> bool:
         logger.error(f"Ansible playbook execution failed: {e}")
         return False
 
-'''Check if all required environment variables are set.'''
+
 def check_env() -> bool:
+    '''Check if all required environment variables are set.'''
     required_vars = [
         "AWS_ACCESS_KEY_ID",
         "AWS_SECRET_ACCESS_KEY",
@@ -164,8 +170,9 @@ def check_env() -> bool:
     logger.info("All required environment variables are set.")
     return True
 
-'''Load environment variables from .env file if it exists.'''
+
 def load_env() -> bool:
+    '''Load environment variables from .env file if it exists.'''
     if not os.path.exists(".env"):
         logger.warning(".env file not found. Skipping environment variable loading.")
         return False
@@ -182,6 +189,7 @@ def load_env() -> bool:
     except Exception as e:
         logger.error(f"Failed to load .env file: {e}")
         return False
+
 
 if __name__ == "__main__":
     logger.info("Starting bootstrap process...")
@@ -217,4 +225,3 @@ if __name__ == "__main__":
 
     logger.info("Bootstrap process completed successfully.")
     exit(0)
-
