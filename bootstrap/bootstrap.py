@@ -79,7 +79,7 @@ def run_infrastructure_bootstrap() -> bool:
 
     try:
         for dirs in os.listdir("terraform"):
-            if dirs.startswith("modules") or dirs.startswith("AI"):
+            if dirs.startswith("modules"):
                 continue
 
             dir_path = os.path.join("terraform", dirs)
@@ -102,7 +102,7 @@ def get_ips_from_terraform() -> dict:
     ips = {}
     try:
         for dirs in os.listdir("terraform"):
-            if dirs.startswith("modules") or dirs.startswith("AI"):
+            if dirs.startswith("modules"):
                 continue
 
             dir_path = os.path.join("terraform", dirs)
