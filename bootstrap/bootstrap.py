@@ -3,7 +3,7 @@ import subprocess
 import logging
 import json
 from sys import exit
-from time import time
+import time
 from dotenv import load_dotenv
 import platform
 
@@ -187,7 +187,7 @@ def run_site_playbook() -> bool:
 
     try:
         if not os.path.exists("id_rsa"):
-            logger.error("SSH private key 'id_rsa' not found in 'ansible' directory. Making sure it exists.")
+            logger.info("SSH private key 'id_rsa' not found in 'ansible' directory. Making sure it exists.")
             with open("id_rsa", "w") as key_file:
                 key_file.write(f"{os.environ.get('ANSIBLE_DEPLOY_SSH_KEY', '')}\n")
             os.chmod("id_rsa", 0o600)
