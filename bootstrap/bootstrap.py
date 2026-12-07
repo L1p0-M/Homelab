@@ -1,0 +1,292 @@
+import os
+import subprocess
+import logging
+import json
+from sys import exit
+import time
+from dotenv import load_dotenv
+import platform
+
+
+log_level_env = os.environ.get('DEBUG', 'INFO').upper()
+log_level = getattr(logging, log_level_env, logging.INFO)
+logging.basicConfig(
+    level=log_level,
+    format="%(asctime)s [%(levelname)s] %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S"
+)
+logger = logging.getLogger("Bootstrap")
+
+
+def go_to_repo_root() -> bool:
+    '''Go to the root of the repository.'''
+    try:
+        repo_root = subprocess.check_output(["git", "rev-parse", "--show-toplevel"]).decode().strip()
+        os.chdir(repo_root)
+        logger.info(f"Changed working directory to repository root: {repo_root}")
+        return True
+
+    except subprocess.CalledProcessError as e:
+        logger.error(f"Failed to change directory to repository root: {e}")
+        return False
+
+
+def install_dependencies() -> bool:
+    '''Install required dependencies'''
+    logger.info("Installing required dependencies...")
+    try:
+        if not os.path.exists("ansible") or not os.path.isdir("ansible"):
+            logger.error("Ansible directory not found.")
+            return False
+
+        ansible_dependencies = os.path.join(os.getcwd(), "ansible", "requirements.yml")
+        distro = platform.freedesktop_os_release()
+        logger.info(f"Detected distribution: {distro.get('NAME', 'Unknown')}")
+
+        if not distro.get('ID', None):
+            logger.error("Could not determine the Linux distribution ID. Exiting.")
+            return False
+
+        if distro.get('ID') in ['ubuntu', 'debian']:
+            logger.info("Installing dependencies for Debian/Ubuntu...")
+            raise NotImplementedError("Ubuntu/Debian is not implemented yet...")
+            # Need to add HashiCorp's GPG key and repository for Terraform, but... Who uses ubuntu on his dev laptop anyway? XD
+
+        elif distro.get('ID') in ['arch']:
+            logger.info("Installing dependencies for Arch Linux...")
+            subprocess.run(["sudo", "pacman", "-Sy", "--noconfirm", "terraform", "ansible", "sops", "age"], check=True)
+
+        else:
+            raise NotImplementedError(f"{distro.get('NAME', 'Unknown')} is not implemented yet...")
+
+        logger.info(subprocess.check_output(["ansible", "--version"]).decode().strip())
+        logger.info(subprocess.check_output(["terraform", "version"]).decode().strip())
+        logger.info(subprocess.check_output(["sops", "--version"]).decode().strip())
+
+        subprocess.run(["ansible-galaxy", "collection", "install", "-r", ansible_dependencies], check=True)
+        logger.info("Dependencies installed successfully.")
+        return True
+
+    except subprocess.CalledProcessError as e:
+        logger.error(f"Failed to install dependencies: {e}")
+        return False
+
+
+def run_infrastructure_bootstrap() -> bool:
+    '''Run the infrastructure bootstrap using Terraform.'''
+    logger.info("Running infrastructure bootstrap...")
+    if not os.path.exists("terraform") or not os.path.isdir("terraform"):
+        logger.error("Terraform directory not found.")
+        return False
+
+    try:
+        for dirs in os.listdir("terraform"):
+            if dirs.startswith("modules"):
+                continue
+
+            dir_path = os.path.join("terraform", dirs)
+            if os.path.isdir(dir_path):
+                logger.info(f"Bootstrapping Terraform in directory: {dir_path}")
+                subprocess.run(["terraform", "init"], cwd=dir_path, check=True)
+                subprocess.run(["terraform", "apply", "-auto-approve"], cwd=dir_path, check=True)
+
+    except subprocess.CalledProcessError as e:
+        logger.error(f"Terraform bootstrap failed: {e}")
+        return False
+
+    logger.info("Terraform bootstrap completed successfully.")
+    return True
+
+
+def get_ips_from_terraform() -> dict:
+    '''Retrieve IPs from Terraform outputs.'''
+    logger.info("Retrieving IPs from Terraform outputs...")
+    ips = {}
+    try:
+        for dirs in os.listdir("terraform"):
+            if dirs.startswith("modules"):
+                continue
+
+            dir_path = os.path.join("terraform", dirs)
+            if not os.path.isdir(dir_path):
+                logger.warning(f"Skipping non-directory Terraform path: {dir_path}")
+                continue
+
+            logger.info(f"Retrieving outputs from Terraform directory: {dir_path}")
+            output = subprocess.check_output(["terraform", "output", "-json"], cwd=dir_path)
+            vms_outputs = output.decode().strip()
+            logger.debug(f"Terraform outputs for {dirs}: {vms_outputs}")
+            json_output = json.loads(vms_outputs)
+
+            if json_output == {}:
+                logger.warning(f"No outputs found in Terraform directory: {dir_path}")
+                continue
+
+            if "host_info" in json_output and "value" in json_output["host_info"]:
+                for name in json_output["host_info"]["value"]:
+                    if "ip" in json_output["host_info"]["value"][name]:
+                        ips[name] = json_output["host_info"]["value"][name]["ip"]
+                    logger.debug(f"Retrieved IP for {name}: {json_output['host_info']['value'][name]['ip']}")
+
+        logger.info(f"Retrieved IPs for hosts: {ips}")
+
+    except subprocess.CalledProcessError as e:
+        logger.error(f"Failed to retrieve Terraform outputs: {e}")
+        return {}
+
+    logger.info("Successfully retrieved IPs from Terraform outputs.")
+    return ips
+
+
+def wait_until_ready(ips: dict) -> bool:
+    '''Wait until all Guests are available by pinging their IPs.'''
+    logger.info("Waiting for all Guests to be available...")
+    for name, ip in ips.items():
+        logger.info(f"Checking availability of Guest: '{name}' at IP: '{ip}'...")
+        checked_times = 0
+        while True:
+            try:
+                if checked_times >= 24:  # 2 mins of waiting to be online
+                    logger.warning(f"Guest '{name} is not available after 2mins of waiting...Skipping it")
+                    break
+
+                response = subprocess.run(
+                    ["ping", "-c", "1", "-W", "1", ip],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL
+                )
+                if response.returncode == 0:
+                    logger.info(f"Guest '{name}' is available.")
+                    break
+                else:
+                    logger.warning(f"Guest '{name}' is not available yet. Retrying...")
+
+            except Exception as e:
+                logger.error(f"Error while checking Guest '{name}': {e}")
+                return False
+
+            checked_times += 1
+            time.sleep(5)
+    logger.info("All Guests are available.")
+    return True
+
+
+def run_site_playbook() -> bool:
+    '''Run the Ansible site playbook to configure the Guests.'''
+    logger.info("Running Ansible site playbook...")
+    if not os.path.exists("ansible") or not os.path.isdir("ansible"):
+        logger.error("Ansible directory not found. Exiting.")
+        return False
+
+    os.chdir("ansible")
+    logger.info("Changed working directory to 'ansible' for playbook execution.")
+
+    if not os.path.exists("site.yml"):
+        logger.error("Ansible playbook 'site.yml' not found in 'ansible' directory. Exiting.")
+        return False
+
+    try:
+        if not os.path.exists("id_rsa"):
+            logger.info("SSH private key 'id_rsa' not found in 'ansible' directory. Making sure it exists.")
+            with open("id_rsa", "w") as key_file:
+                key_file.write(f"{os.environ.get('ANSIBLE_DEPLOY_SSH_KEY', '')}\n")
+            os.chmod("id_rsa", 0o600)
+            logger.info("SSH private key 'id_rsa' created and permissions set.")
+
+        subprocess.run(["ansible-playbook", "site.yml", "--key-file", "./id_rsa"], check=True)
+        logger.info("Ansible site playbook executed successfully.(See output above for details.)")
+        os.remove("id_rsa")
+        logger.info("Temporary SSH private key 'id_rsa' removed after playbook execution.")
+        return True
+
+    except subprocess.CalledProcessError as e:
+        logger.error(f"Ansible playbook execution failed: {e}")
+        return False
+
+    finally:
+        if os.path.exists("id_rsa"):
+            os.remove("id_rsa")
+
+
+def check_env() -> bool:
+    '''Check if all required environment variables are set.'''
+    required_vars = [
+        "AWS_ACCESS_KEY_ID",
+        "AWS_SECRET_ACCESS_KEY",
+        "SOPS_AGE_KEY",
+        "ANSIBLE_VAULT_PASSWORD",
+        "ANSIBLE_DEPLOY_SSH_KEY",
+        "ANSIBLE_SOPS_AGE_KEY",
+        "ANSIBLE_CONFIG"
+    ]
+    for var in required_vars:
+        if var not in os.environ:
+            logger.error(f"Required environment variable '{var}' is missing.")
+            return False
+    logger.info("All required environment variables are set.")
+    return True
+
+
+def load_env() -> bool:
+    '''Load environment variables from .env file if it exists.'''
+    if not os.path.exists(".env"):
+        logger.warning(".env file not found. Skipping environment variable loading.")
+        return False
+
+    logger.info("Loading environment variables from .env file...")
+    try:
+        if not load_dotenv(".env"):
+            logger.warning("No environment variables were loaded from .env file.")
+            return False
+
+        logger.info("Environment variables loaded successfully.")
+        return True
+
+    except Exception as e:
+        logger.error(f"Failed to load .env file: {e}")
+        return False
+
+
+if __name__ == "__main__":
+    logger.info("Starting bootstrap process...")
+    try:
+        if not load_env():
+            logger.warning("Failed to load environment variables. Proceeding with existing environment.")
+
+        if not check_env():
+            logger.error("Environment check failed. Exiting.")
+            exit(1)
+
+        if not go_to_repo_root():
+            logger.error("Failed to change to repository root. Exiting.")
+            exit(1)
+
+        if not install_dependencies():
+            logger.error("Dependency installation failed. Exiting.")
+            exit(1)
+
+        if not run_infrastructure_bootstrap():
+            logger.error("Infrastructure bootstrap failed. Exiting.")
+            exit(1)
+
+        ips = get_ips_from_terraform()
+        if not ips:
+            logger.error("Failed to retrieve IPs from Terraform outputs. Exiting.")
+            exit(1)
+
+        logger.info("Infrastructure bootstrap completed successfully.")
+        if not wait_until_ready(ips):
+            logger.error("Something went wrong while checking the availability of the Guests. Exiting.")
+            exit(1)
+
+        logger.info("Starting Ansible playbook execution...")
+        if not run_site_playbook():
+            logger.error("Ansible playbook execution failed. Exiting.")
+            exit(1)
+
+        logger.info("Bootstrap process completed successfully.")
+        exit(0)
+
+    except (RuntimeError, NotImplementedError) as e:
+        logger.error(e)
+        exit(1)
