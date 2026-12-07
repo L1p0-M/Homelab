@@ -45,7 +45,7 @@ def install_dependencies() -> bool:
 
         if not distro.get('ID', None):
             logger.error("Could not determine the Linux distribution ID. Exiting.")
-            return False 
+            return False
 
         if distro.get('ID') in ['ubuntu', 'debian']:
             logger.info("Installing dependencies for Debian/Ubuntu...")
@@ -68,6 +68,7 @@ def install_dependencies() -> bool:
     except subprocess.CalledProcessError as e:
         logger.error(f"Failed to install dependencies: {e}")
         return False
+
 
 def run_infrastructure_bootstrap() -> bool:
     '''Run the infrastructure bootstrap using Terraform.'''
