@@ -50,16 +50,14 @@ def install_dependencies() -> bool:
         if distro.get('ID') in ['ubuntu', 'debian']:
             logger.info("Installing dependencies for Debian/Ubuntu...")
             raise NotImplementedError("Ubuntu/Debian is not implemented yet...")
-
-            subprocess.run(["sudo", "apt-get", "update"], check=True)
-            subprocess.run(["sudo", "apt-get", "install", "-y", "wget", "gnupg", "software-properties-common"], check=True)
-            subprocess.run(["sudo", "add-apt-repository", "--yes", "--update", "ppa:ansible/ansible"], check=True)
             # Need to add HashiCorp's GPG key and repository for Terraform, but... Who uses ubuntu on his dev laptop anyway? XD
-            subprocess.run(["sudo", "apt-get", "install", "-y", "terraform", "ansible"], check=True)
 
         elif distro.get('ID') in ['arch']:
             logger.info("Installing dependencies for Arch Linux...")
             subprocess.run(["sudo", "pacman", "-Sy", "--noconfirm", "terraform", "ansible", "sops", "age"], check=True)
+
+        else:
+            raise NotImplementedError(f"{distro.get('NAME', 'Unknown')} is not implemented yet...")
 
         logger.info(subprocess.check_output(["ansible", "--version"]).decode().strip())
         logger.info(subprocess.check_output(["terraform", "version"]).decode().strip())
@@ -145,8 +143,13 @@ def wait_until_ready(ips: dict) -> bool:
     logger.info("Waiting for all Guests to be available...")
     for name, ip in ips.items():
         logger.info(f"Checking availability of Guest: '{name}' at IP: '{ip}'...")
+        checked_times = 0
         while True:
             try:
+                if checked_times >= 24:  # 2 mins of waiting to be online
+                    logger.warning(f"Guest '{name} is not available after 2mins of waiting...Skipping it")
+                    break
+
                 response = subprocess.run(
                     ["ping", "-c", "1", "-W", "1", ip],
                     stdout=subprocess.DEVNULL,
@@ -157,10 +160,12 @@ def wait_until_ready(ips: dict) -> bool:
                     break
                 else:
                     logger.warning(f"Guest '{name}' is not available yet. Retrying...")
+
             except Exception as e:
                 logger.error(f"Error while checking Guest '{name}': {e}")
                 return False
 
+            checked_times += 1
             time.sleep(5)
     logger.info("All Guests are available.")
     return True
@@ -197,6 +202,10 @@ def run_site_playbook() -> bool:
     except subprocess.CalledProcessError as e:
         logger.error(f"Ansible playbook execution failed: {e}")
         return False
+
+    finally:
+        if os.path.exists("is_rsa"):
+            os.remove("id_rsa")
 
 
 def check_env() -> bool:
