@@ -59,7 +59,11 @@ def install_dependencies() -> bool:
 
         elif distro.get('ID') in ['arch']:
             logger.info("Installing dependencies for Arch Linux...")
-            subprocess.run(["sudo", "pacman", "-Sy", "--noconfirm", "terraform", "ansible"], check=True)
+            subprocess.run(["sudo", "pacman", "-Sy", "--noconfirm", "terraform", "ansible", "sops", "age"], check=True)
+
+        logger.info(subprocess.check_output(["ansible", "--version"]).decode().strip())
+        logger.info(subprocess.check_output(["terraform", "version"]).decode().strip())
+        logger.info(subprocess.check_output(["sops", "--version"]).decode().strip())
 
         subprocess.run(["ansible-galaxy", "collection", "install", "-r", ansible_dependencies], check=True)
         logger.info("Dependencies installed successfully.")
