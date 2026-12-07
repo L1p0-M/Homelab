@@ -204,7 +204,7 @@ def run_site_playbook() -> bool:
         return False
 
     finally:
-        if os.path.exists("is_rsa"):
+        if os.path.exists("id_rsa"):
             os.remove("id_rsa")
 
 
