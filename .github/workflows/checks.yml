@@ -174,7 +174,7 @@ jobs:
           fi
 
       - name: Post Trivy results as PR comment
-        uses: marocchino/sticky-pull-request-comment@v3.0.5
+        uses: marocchino/sticky-pull-request-comment@v4.0.0
         if: always()
         with:
           header: "${{ env.IMAGE }} - Trivy Vulnerability Scan"
