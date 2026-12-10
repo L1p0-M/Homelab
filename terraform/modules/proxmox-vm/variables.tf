@@ -29,6 +29,7 @@ variable "config" {
     image_storage  = optional(string, "local")
     cloud_datastore_id   = optional(string, "local-lvm")
     network_bridge = optional(string, "vmbr0")
+    cdrom_iso      = optional(string, null)
     startup_down_delay = optional(number, -1)
     startup_up_delay   = optional(number, -1)
     startup_order      = optional(number, 0)

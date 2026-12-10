@@ -40,6 +40,13 @@ resource "proxmox_virtual_environment_vm" "vm" {
     }
   }
 
+  dynamic "cdrom" {
+    for_each = var.config.cdrom_iso != null ? [1] : []
+    content {
+      file_id = var.config.cdrom_iso
+    }
+  }
+
   network_device {
     bridge = var.config.network_bridge
     firewall = var.config.firewall
@@ -109,6 +116,7 @@ resource "proxmox_virtual_environment_vm" "vm" {
     ignore_changes = [
       initialization,
       clone,
+      cdrom,
     ]
   }
 }
