@@ -6,3 +6,11 @@ variable "node_config" {
     storage_name = optional(string, "local-lvm")
   })
 }
+
+variable "template_storage" {
+  type = object({
+    image  = optional(string, "local")
+    disk   = optional(string, "local-lvm")
+  })
+  default = {}
+}
