@@ -1,3 +1,13 @@
+resource "proxmox_download_file" "truenas" {
+  content_type = "iso"
+  datastore_id = var.template_storage.image
+  node_name    = var.node_config.node_name
+  url          = "https://download.sys.truenas.net/TrueNAS-SCALE-Goldeye/25.10.8/TrueNAS-SCALE-25.10.8.iso"
+  file_name    = "TrueNAS-SCALE-25.10.8.iso"
+  overwrite    = false
+
+}
+
 module "truenas" {
     source = "../modules/proxmox-vm"
     node_config = var.node_config
@@ -29,6 +39,7 @@ module "truenas" {
                     ### Ez a virtuális gép a NAS,ezen vannak a ZFS Poolok!
                     ### IP: 192.168.1.90
                 EOT
+        cdrom_iso = proxmox_download_file.truenas.id
         disk = [
             { 
                 disk_size_gb  = 32
