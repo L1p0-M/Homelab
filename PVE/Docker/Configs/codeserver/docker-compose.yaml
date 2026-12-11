@@ -1,7 +1,7 @@
 ---
 services:
   code-server:
-    image: lscr.io/linuxserver/code-server:latest@sha256:e4769159909a5e16b886cd9a04dbc31022adc69d87fe487a290b176403e657ab
+    image: lscr.io/linuxserver/code-server:latest@sha256:19da93bac71974d8751bd2743425e5669758065f971dabf5b090cf555e8b69b0
     container_name: code-server
     environment:
       - PUID=1000
