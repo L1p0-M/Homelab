@@ -1,6 +1,6 @@
 services:
   prowlarr:
-    image: lscr.io/linuxserver/prowlarr:develop@sha256:4b843f66e383a346ea561cbcc2676ba78772b4c6b20e3d91fc0ab209e4cf31c5
+    image: lscr.io/linuxserver/prowlarr:develop@sha256:f2287d383f65abea31065e14db611b0313e1a13eeaeae9f8191f016f137b8af3
     container_name: Prowlarr
     environment:
       - PUID=1000
