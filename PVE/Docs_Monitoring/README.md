@@ -46,7 +46,6 @@ This VM runs every service that Monitors or Documents the Infrastructure: Grafan
 ### Running Docker Stacks
 This node is responsible for managing the following Docker stacks:
 - 📦 docker_socket_proxy
-- 📦 gitea
 - 📦 grafana
 - 📦 portainer_agent
 - 📦 speedtest
