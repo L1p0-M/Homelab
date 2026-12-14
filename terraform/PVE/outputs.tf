@@ -11,6 +11,6 @@ output "host_info" {
         { cloudflare_ddns = module.cloudflare_ddns.host_info },
         { network_ups = module.network_ups.host_info },
         { wireguard = module.wireguard.host_info },
-        { dev_environment = module.dev-env }
+        { dev_environment = module.dev-env.host_info }
     )
 }
