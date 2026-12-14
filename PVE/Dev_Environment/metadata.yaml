@@ -1,0 +1,6 @@
+name: "Dev-Environment"
+description: "This VM is for testing out things before deploying on **production** VMs"
+environment: "DEV"
+type: "VM"
+status: "Active"
+os: "Ubuntu"
