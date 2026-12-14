@@ -64,6 +64,7 @@
     state: absent
   loop: "{{ docker_host_removed_files.results }}"
   when: docker_host_removed_files.results | length > 0
+  become: true
 
 - name: Find expired stacks in trash
   ansible.builtin.find:
@@ -78,3 +79,4 @@
     state: absent
   loop: "{{ docker_host_expired_trash.files }}"
   when: docker_host_expired_trash.matched > 0
+  become: true
