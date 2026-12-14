@@ -54,13 +54,6 @@ module "domains" {
       proxied = true
       comment = ""
     },
-    "recept" = {
-      name    = "recept.@"
-      type    = "CNAME"
-      content = "@"
-      proxied = true
-      comment = ""
-    },
     "themes" = {
       name    = "themes.@"
       type    = "CNAME"

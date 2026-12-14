@@ -35,13 +35,6 @@ module "private_proxy_records" {
             websocket = true
             cert_id = 7
         },
-        "gitea" = {
-            domain_names = ["git.local.@"]
-            scheme = "http"
-            host = "192.168.1.26"
-            port = 3030
-            cert_id = 7
-        },
         "glances" = {
             enabled = true
             domain_names = ["glances.local.@"]
@@ -132,13 +125,6 @@ module "private_proxy_records" {
             scheme = "http"
             host = "radarr"
             port = 7878
-            cert_id = 7
-        },
-        "recept" = {
-            domain_names = ["recept.local.@"]
-            scheme = "http"
-            host = "mealie"
-            port = 9000
             cert_id = 7
         },
         "sonarr" = {
