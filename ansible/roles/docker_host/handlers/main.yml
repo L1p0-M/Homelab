@@ -5,3 +5,8 @@
     state: restarted
   listen: restart docker
   tags: [docker, docker-restart]
+
+- name: Update APT package index
+  ansible.builtin.apt:
+    update_cache: true
+  listen: update index
