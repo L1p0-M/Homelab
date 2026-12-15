@@ -34,8 +34,4 @@
     signed_by: /etc/apt/keyrings/docker.asc
     mode: "0644"
     state: present
-
-- name: Update APT package index
-  ansible.builtin.apt:
-    update_cache: true
-    cache_valid_time: 3600
+  notify: update index
