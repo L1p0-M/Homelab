@@ -43,6 +43,7 @@ This VM runs every CI specific tool: Renovate, Github-Runner, Gitea-Runner
 ### Running Docker Stacks
 This node is responsible for managing the following Docker stacks:
 - 📦 github_runner
+- 📦 n8n
 - 📦 renovate_bot
 
 
