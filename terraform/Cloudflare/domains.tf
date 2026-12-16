@@ -82,6 +82,13 @@ module "domains" {
       proxied = false
       comment = ""
     },
+    "n8n" = {
+      name    = "n8n.@"
+      type    = "CNAME"
+      content = "@"
+      proxied = true
+      comment = ""
+    },
     "local" = {
       name    = "*.local.@"
       type    = "A"

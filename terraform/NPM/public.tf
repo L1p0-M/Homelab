@@ -73,6 +73,36 @@ module "public_proxy_records" {
             host = "ombi"
             port = 3579
             cert_id = 8
+        },
+        "n8n" = {
+            domain_names = ["n8n.@"]
+            scheme = "http"
+            host = "192.168.1.125"
+            websocket = true
+            port = 5678
+            cert_id = 8
+            access_list_id = 3
+            advanced_config = <<-EOT
+                location ^~ /webhook/ {
+                    auth_basic off;
+                    allow all;
+                    proxy_pass http://192.168.1.125:5678;
+                    proxy_set_header Host $host;
+                    proxy_set_header X-Real-IP $remote_addr;
+                    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                    proxy_set_header X-Forwarded-Proto $scheme;
+                }
+
+                location ^~ /webhook-test/ {
+                    auth_basic off;
+                    allow all;
+                    proxy_pass http://192.168.1.125:5678;
+                    proxy_set_header Host $host;
+                    proxy_set_header X-Real-IP $remote_addr;
+                    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                    proxy_set_header X-Forwarded-Proto $scheme;
+                }
+                EOT
         }
     }
 }

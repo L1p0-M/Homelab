@@ -13,7 +13,7 @@ services:
       - N8N_PROTOCOL=https
       - N8N_PROXY_HOPS=1
       - NODE_ENV=production
-      - N8N_WEBHOOK_URL=http://192.168.1.125:5678
+      - N8N_WEBHOOK_URL=${PUBLIC_DOMAIN}
       - GENERIC_TIMEZONE=Europe/Budapest
       - TZ=Europe/Budapest
       - N8N_RESTRICT_FILE_ACCESS_TO=/files
