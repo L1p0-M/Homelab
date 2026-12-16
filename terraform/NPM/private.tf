@@ -173,6 +173,7 @@ module "private_proxy_records" {
             domain_names = ["n8n.local.@"]
             scheme = "http"
             host = "192.168.1.125"
+            websocket = true
             port = 5678
             cert_id = 7
         }
