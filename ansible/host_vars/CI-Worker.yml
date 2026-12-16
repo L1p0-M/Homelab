@@ -6,6 +6,7 @@
 app_stacks:
   - "../PVE/CI_Worker/Configs/github_runner"
   - "../PVE/CI_Worker/Configs/renovate_bot"
+  - "../PVE/CI_Worker/Configs/n8n"
 
 app_templates:
   - "../PVE/CI_Worker/Configs/github_runner/config.toml.template.j2"

@@ -1,0 +1,20 @@
+---
+services:
+  n8n:
+    image: n8nio/n8n:3.6.5
+    restart: always
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
+      - N8N_HOST=${SUBDOMAIN}.${DOMAIN_NAME}
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=https  
+      - NODE_ENV=production
+      - N8N_WEBHOOK_URL=https://${SUBDOMAIN}.${DOMAIN_NAME}/
+      - GENERIC_TIMEZONE=Europe/Budapest
+      - TZ=Europe/Budapest
+      - N8N_RESTRICT_FILE_ACCESS_TO=/files
+    volumes:
+      - /dockerconfig/n8n/data:/home/node/.n8n
+      - /dockerconfig/n8n/files:/files
