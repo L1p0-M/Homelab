@@ -83,7 +83,7 @@ module "public_proxy_records" {
             cert_id = 8
             access_list_id = 3
             advanced_config = <<-EOT
-                location ^~ /webhook/ {
+                location ~ /webhook/ {
                     auth_basic off;
                     allow all;
                     proxy_pass http://192.168.1.125:5678;
@@ -93,7 +93,7 @@ module "public_proxy_records" {
                     proxy_set_header X-Forwarded-Proto $scheme;
                 }
 
-                location ^~ /webhook-test/ {
+                location ^~ /rest/oauth2-credential/callback {
                     auth_basic off;
                     allow all;
                     proxy_pass http://192.168.1.125:5678;
