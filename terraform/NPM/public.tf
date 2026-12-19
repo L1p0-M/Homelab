@@ -83,9 +83,12 @@ module "public_proxy_records" {
             cert_id = 8
             access_list_id = 3
             advanced_config = <<-EOT
-                location ~ /webhook/ {
+                location ~ /web(hooks?|hook-test)/ {
                     auth_basic off;
                     allow all;
+                    proxy_read_timeout 300s;
+                    proxy_connect_timeout 300s;
+                    proxy_send_timeout 300s;
                     proxy_pass http://192.168.1.125:5678;
                     proxy_set_header Host $host;
                     proxy_set_header X-Real-IP $remote_addr;
