@@ -1,0 +1,74 @@
+---
+- name: Upgrade hosts
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Show distribution information
+      ansible.builtin.debug:
+        msg: |
+          OS family: {{ ansible_os_family }}
+          Distribution: {{ ansible_distribution }}
+          Release: {{ ansible_distribution_release }}
+          Version: {{ ansible_distribution_version }}
+          Major version: {{ ansible_distribution_major_version }}
+          Architecture: {{ ansible_architecture }}
+
+    - name: Update packages
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: full
+        autoremove: true
+      when: ansible_os_family == 'Debian' and ansible_distribution_major_version == '24' or ansible_distribution_major_version == '12'
+
+    - name: Run release-upgrade
+      ansible.builtin.command:
+        cmd: /usr/bin/do-release-upgrade -f DistUpgradeViewNonInteractive
+      async: 3600
+      poll: 30
+      changed_when: false
+      register: ubuntu_upgrade
+      when: ansible_distribution == 'Ubuntu' and ansible_distribution_major_version == '24'
+
+    - name: Replace debian sources
+      ansible.builtin.copy:
+        owner: root
+        group: root
+        mode: "0644"
+        dest: /etc/apt/sources.list.d/debian.sources
+        content: |
+          Types: deb
+          URIs: https://deb.debian.org/debian
+          Suites: trixie trixie-updates
+          Components: main contrib
+          Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+
+          Types: deb
+          URIs: https://security.debian.org/debian-security
+          Suites: trixie-security
+          Components: main contrib
+          Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+      when: ansible_distribution == 'Debian' and ansible_distribution_major_version == '12'
+
+    - name: Backup old sources.list file
+      ansible.builtin.copy:
+        remote_src: true
+        src: /etc/apt/sources.list
+        dest: /etc/apt/sources.list.bak
+        mode: "0644"
+        owner: root
+        group: root
+      when: ansible_distribution == 'Debian' and ansible_distribution_major_version == '12'
+
+    - name: Remove old sources.list
+      ansible.builtin.file:
+        path: /etc/apt/sources.list
+        state: absent
+      when: ansible_distribution == 'Debian' and ansible_distribution_major_version == '12'
+
+    - name: Update packages
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: full
+        autoremove: true
+      register: debian_upgrade
+      when: ansible_distribution == 'Debian' and ansible_distribution_major_version == '12'
