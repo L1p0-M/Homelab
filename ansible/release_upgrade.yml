@@ -26,6 +26,7 @@
       async: 3600
       poll: 30
       changed_when: false
+      register: ubuntu_upgrade
       when: ansible_distribution == 'Ubuntu' and ansible_distribution_major_version == '24'
 
     - name: Replace debian sources
@@ -69,4 +70,5 @@
         update_cache: true
         upgrade: full
         autoremove: true
+      register: debian_upgrade
       when: ansible_distribution == 'Debian' and ansible_distribution_major_version == '12'
