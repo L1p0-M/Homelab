@@ -175,6 +175,7 @@ module "private_proxy_records" {
             host = "192.168.1.125"
             port = 5678
             cert_id = 7
+            websocket = true
         }
     }
 }
