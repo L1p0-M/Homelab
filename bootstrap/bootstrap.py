@@ -117,7 +117,10 @@ def run_infrastructure_bootstrap() -> bool:
                 raise RuntimeError(f"Error while initializing/applying terraform for {dirs}")
 
         if nas:
-            os.environ["TF_VAR_truenas_api_key"] = str(input("Please setup your NAS VM and copy your api key here:"))
+            api_key = str(input("Please setup your NAS VM and copy your api key here(or press enter for the default one):"))
+            if api_key not in ["", None]:
+                os.environ["TF_VAR_truenas_api_key"] = api_key
+
             nas_dir = os.path.join("terraform", nas)
             if os.path.exists(nas_dir) and os.path.isdir(nas_dir):
                 if not run_terraform(nas_dir):
