@@ -131,6 +131,10 @@ def install_dependencies() -> bool:
             subprocess.run(["sudo", "apt", "update", "-y"], check=True)
             subprocess.run(["sudo", "apt", "install", "-y", "terraform"], check=True)
 
+            subprocess.run(["curl", "-LO", f"https://github.com/getsops/sops/releases/download/v3.13.3/sops-v3.13.3.linux.{arch}"], check=True)
+            subprocess.run(["mv", f"sops-v3.13.3.linux.{arch}", "/usr/local/bin/sops"], check=True)
+            subprocess.run(["chmod", "+x", "/usr/local/bin/sops"], check=True)
+
         elif distro.get('ID') in ['arch']:
             logger.info("Installing dependencies for Arch Linux...")
             subprocess.run(["sudo", "pacman", "-Sy", "--noconfirm", "terraform", "ansible", "sops", "age"], check=True)
