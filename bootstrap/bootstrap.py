@@ -124,17 +124,20 @@ def install_dependencies() -> bool:
             if not os.path.exists("/usr/share/keyrings/hashicorp-archive-keyring.gpg"):
                 get_key_cmd = "wget -O - https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg"
                 subprocess.run(get_key_cmd, shell=True, check=True)
+
+            arch = subprocess.check_output(["dpkg", "--print-architecture"]).decode().strip()
             if not os.path.exists("/etc/apt/sources.list.d/hashicorp.list"):
-                arch = subprocess.check_output(["dpkg", "--print-architecture"]).decode().strip()
                 os_codename = distro.get('VERSION_CODENAME', 'trixie')
                 repo_line = f"deb [arch={arch} signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com {os_codename} main"
                 subprocess.run(f"echo '{repo_line}' | sudo tee /etc/apt/sources.list.d/hashicorp.list", shell=True, check=True)
                 subprocess.run(["sudo", "apt", "update", "-y"], check=True)
 
             subprocess.run(["sudo", "apt", "install", "-y", "terraform"], check=True)
-            subprocess.run(["curl", "-LO", f"https://github.com/getsops/sops/releases/download/v3.13.3/sops-v3.13.3.linux.{arch}"], check=True)
-            subprocess.run(["mv", f"sops-v3.13.3.linux.{arch}", "/usr/local/bin/sops"], check=True)
-            subprocess.run(["chmod", "+x", "/usr/local/bin/sops"], check=True)
+
+            if not os.path.exists("/usr/local/bin/sops"):
+                subprocess.run(["curl", "-LO", f"https://github.com/getsops/sops/releases/download/v3.13.3/sops-v3.13.3.linux.{arch}"], check=True)
+                subprocess.run(["mv", f"sops-v3.13.3.linux.{arch}", "/usr/local/bin/sops"], check=True)
+                subprocess.run(["chmod", "+x", "/usr/local/bin/sops"], check=True)
 
         elif distro.get('ID') in ['arch']:
             logger.info("Installing dependencies for Arch Linux...")
