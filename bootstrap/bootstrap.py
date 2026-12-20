@@ -118,14 +118,14 @@ def install_dependencies() -> bool:
         if distro.get('ID') in ['ubuntu', 'debian']:
             logger.info("Installing dependencies for Debian/Ubuntu...")
             subprocess.run(["sudo", "apt", "update", "-y"], check=True)
-            subprocess.run(["sudo", "apt", "install", "-y", "wget", "sops", "age", "ansible"], check=True)
+            subprocess.run(["sudo", "apt", "install", "-y", "wget", "age", "ansible"], check=True)
 
-            subprocess.run(["sudo", "mkdir", "-p", "/etc/apt/keyrings"], check=True)
+            subprocess.run(["sudo", "mkdir", "-p", "/usr/share/keyrings"], check=True)
             get_key_cmd = "wget -O - https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg"
             subprocess.run(get_key_cmd, shell=True, check=True)
             arch = subprocess.check_output(["dpkg", "--print-architecture"]).decode().strip()
             os_codename = distro.get('VERSION_CODENAME', 'trixie')
-            repo_line = f"deb [arch={arch} signed-by=/etc/apt/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com {os_codename} main"
+            repo_line = f"deb [arch={arch} signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com {os_codename} main"
             subprocess.run(f"echo '{repo_line}' | sudo tee /etc/apt/sources.list.d/hashicorp.list", shell=True, check=True)
 
             subprocess.run(["sudo", "apt", "update", "-y"], check=True)
