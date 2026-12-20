@@ -24,8 +24,7 @@ class Venv:
     def __init__(self, packages: list = [], venv_dir: str = ".venv"):
         '''Manage python venv, create, install deps, switch to it'''
         if packages == []:
-            logger.info("No packages to install in venv...Continue without a venv.")
-            return True
+            logger.info("No packages to install in venv...Continue without installing anything")
         self.packages = packages
         self.venv_dir = venv_dir
         self.is_a_venv = False
