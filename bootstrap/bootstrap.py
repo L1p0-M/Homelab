@@ -16,6 +16,8 @@ logging.basicConfig(
     datefmt="%Y-%m-%d %H:%M:%S"
 )
 logger = logging.getLogger("Bootstrap")
+nas = False
+reverse_proxy = False
 
 
 def go_to_repo_root() -> bool:
@@ -42,6 +44,7 @@ def install_dependencies() -> bool:
         ansible_dependencies = os.path.join(os.getcwd(), "ansible", "requirements.yml")
         distro = platform.freedesktop_os_release()
         logger.info(f"Detected distribution: {distro.get('NAME', 'Unknown')}")
+        logger.debug(f"Distro infos: {distro}")
 
         if not distro.get('ID', None):
             logger.error("Could not determine the Linux distribution ID. Exiting.")
@@ -49,8 +52,19 @@ def install_dependencies() -> bool:
 
         if distro.get('ID') in ['ubuntu', 'debian']:
             logger.info("Installing dependencies for Debian/Ubuntu...")
-            raise NotImplementedError("Ubuntu/Debian is not implemented yet...")
-            # Need to add HashiCorp's GPG key and repository for Terraform, but... Who uses ubuntu on his dev laptop anyway? XD
+            subprocess.run(["sudo", "apt", "update", "-y"], check=True)
+            subprocess.run(["sudo", "apt", "install", "-y", "wget", "sops", "age", "ansible"], check=True)
+
+            subprocess.run(["sudo", "mkdir", "-p", "/etc/apt/keyrings"], check=True)
+            get_key_cmd = "wget -O - https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg"
+            subprocess.run(get_key_cmd, shell=True, check=True)
+            arch = subprocess.check_output(["dpkg", "--print-architecture"]).decode().strip()
+            os_codename = distro.get('VERSION_CODENAME', 'trixie')
+            repo_line = f"deb [arch={arch} signed-by=/etc/apt/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com {os_codename} main"
+            subprocess.run(f"echo '{repo_line}' | sudo tee /etc/apt/sources.list.d/hashicorp.list", shell=True, check=True)
+
+            subprocess.run(["sudo", "apt", "update", "-y"], check=True)
+            subprocess.run(["sudo", "apt", "install", "-y", "terraform"], check=True)
 
         elif distro.get('ID') in ['arch']:
             logger.info("Installing dependencies for Arch Linux...")
@@ -80,21 +94,83 @@ def run_infrastructure_bootstrap() -> bool:
         return False
 
     try:
+        global nas
+        global reverse_proxy
+
         for dirs in os.listdir("terraform"):
+            # Skip TrueNAS and the Reverse Proxy config,because we need the VMs first!
+            if dirs.lower().startswith("truenas"):
+                nas = dirs
+                continue
+
+            if dirs.lower().startswith("npm"):
+                reverse_proxy = dirs
+                continue
+
             if dirs.startswith("modules"):
                 continue
 
             dir_path = os.path.join("terraform", dirs)
-            if os.path.isdir(dir_path):
-                logger.info(f"Bootstrapping Terraform in directory: {dir_path}")
-                subprocess.run(["terraform", "init"], cwd=dir_path, check=True)
-                subprocess.run(["terraform", "apply", "-auto-approve"], cwd=dir_path, check=True)
+            if os.path.exists(dir_path) and os.path.isdir(dir_path):
+                if run_terraform(dir_path):
+                    continue
+                raise RuntimeError(f"Error while initializing/applying terraform for {dirs}")
 
-    except subprocess.CalledProcessError as e:
+        if nas:
+            os.environ["TF_VAR_truenas_api_key"] = str(input("Please setup your NAS VM and copy your api key here:"))
+            nas_dir = os.path.join("terraform", nas)
+            if os.path.exists(nas_dir) and os.path.isdir(nas_dir):
+                if not run_terraform(nas_dir):
+                    raise RuntimeError(f"Error while initializing/applying terraform for {dirs}")
+
+    except Exception as e:
         logger.error(f"Terraform bootstrap failed: {e}")
         return False
 
     logger.info("Terraform bootstrap completed successfully.")
+    return True
+
+
+def setup_reverse_proxy() -> bool:
+    '''Setup reverse proxy entrys with terraform'''
+    try:
+        logger.info("Setting up Reverse Proxy entrys...")
+        if not go_to_repo_root():
+            raise RuntimeError("Unable to change directory to repo root")
+
+        if not reverse_proxy:
+            logger.warning("No Reverse Proxy config found! Skipping setup...")
+            return True
+
+        user = str(input("Reverse Proxy Username(press enter if you are using the one in secrets):"))
+        password = str(input("Reverse Proxy Password(press enter if you are using the one in secrets):"))
+        if user not in ["", None]:
+            os.environ["TF_VAR_npm_username"] = user
+        if password not in ["", None]:
+            os.environ["TF_VAR_npm_password"] = password
+
+        proxy_path = os.path.join("terraform", reverse_proxy)
+        if os.path.exists(proxy_path) and os.path.isdir(proxy_path):
+            if run_terraform(proxy_path):
+                return True
+        return False
+
+    except Exception as e:
+        logger.error(f"Error while setting up Reverse Proxy entrys: {e}")
+        return False
+
+
+def run_terraform(dir) -> bool:
+    '''Initialize Terraform in a directory and apply it'''
+    try:
+        if os.path.isdir(dir):
+            logger.info(f"Bootstrapping Terraform in directory: {dir}")
+            subprocess.run(["terraform", "init"], cwd=dir, check=True)
+            subprocess.run(["terraform", "apply", "-auto-approve"], cwd=dir, check=True)
+
+    except subprocess.CalledProcessError as e:
+        logger.error(f"Terraform bootstrap failed: {e}")
+        return False
     return True
 
 
@@ -284,9 +360,18 @@ if __name__ == "__main__":
             logger.error("Ansible playbook execution failed. Exiting.")
             exit(1)
 
+        input("Please setup your reverse proxy login, then press enter!")
+        if not setup_reverse_proxy():
+            logger.error("Reverse Proxy setup failed. Exiting.")
+            exit(1)
+
         logger.info("Bootstrap process completed successfully.")
         exit(0)
 
     except (RuntimeError, NotImplementedError) as e:
         logger.error(e)
         exit(1)
+
+    except KeyboardInterrupt:
+        logger.warning("Interrupted by user.")
+        exit(0)

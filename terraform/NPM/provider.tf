@@ -15,6 +15,6 @@ terraform {
 
 provider "nginxproxymanager" {
   url      = data.sops_file.secrets.data["npm.url"]
-  username = data.sops_file.secrets.data["npm.username"]
-  password = data.sops_file.secrets.data["npm.password"]
+  username = var.npm_username != null ? var.npm_username : data.sops_file.secrets.data["npm.username"]
+  password = var.npm_password != null ? var.npm_password : data.sops_file.secrets.data["npm.password"]
 }
