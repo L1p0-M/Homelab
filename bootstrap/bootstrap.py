@@ -2,9 +2,9 @@ import os
 import subprocess
 import logging
 import json
-from sys import exit
+import sys
 import time
-from dotenv import load_dotenv
+import venv
 import platform
 
 
@@ -18,6 +18,71 @@ logging.basicConfig(
 logger = logging.getLogger("Bootstrap")
 nas = False
 reverse_proxy = False
+
+
+class Venv:
+    def __init__(self, packages: list = [], venv_dir: str = ".venv"):
+        '''Manage python venv, create, install deps, switch to it'''
+        if packages == []:
+            logger.info("No packages to install in venv...Continue without a venv.")
+            return True
+        self.packages = packages
+        self.venv_dir = venv_dir
+        self.is_a_venv = False
+        self.python_path = os.path.join(self.venv_dir, "bin", "python")
+
+    def setup(self) -> bool:
+        '''Setup the whole Venv, create it, install deps, switch to it'''
+        self.is_a_venv = self.is_venv()
+        if self.is_a_venv:
+            logger.info("Running inside a Venv! Continue without creating one!")
+            if self.install_deps():
+                logger.info("Dependency installation successfull")
+                return True
+            return False
+        else:
+            if self.create_venv():
+                logger.info("Venv created! Restarting using it!")
+                if self.switch_to_venv():
+                    return True
+            return False
+
+    def is_venv(self) -> bool:
+        '''Check if we are running inside a venv'''
+        logger.info("Checking environment...")
+        return (hasattr(sys, "real_prefix") or (hasattr(sys, "base_prefix") and sys.base_prefix != sys.prefix))
+
+    def create_venv(self) -> bool:
+        '''Create the venv'''
+        if not os.path.exists(self.venv_dir):
+            logger.info("Creating Venv...")
+            venv.EnvBuilder(with_pip=True).create(self.venv_dir)
+            return True
+
+        logger.warning("Venv dir already exists!")
+        return True
+
+    def install_deps(self) -> bool:
+        '''Install pip dependencies'''
+        try:
+            if self.is_a_venv and self.packages != []:
+                subprocess.run([self.python_path, "-m", "pip", "install", *self.packages])
+                return True
+            return False
+
+        except subprocess.CalledProcessError as e:
+            logger.error(f"Error while installing dependencies in venv: {e}")
+            return False
+
+    def switch_to_venv(self) -> bool:
+        '''Switch to the created venv'''
+        try:
+            os.execle(self.python_path, self.python_path, __file__, os.environ)
+            return True
+
+        except Exception as e:
+            logger.error(f"Failed to switch to Venv: {e}")
+            return False
 
 
 def go_to_repo_root() -> bool:
@@ -329,52 +394,59 @@ def load_env() -> bool:
 if __name__ == "__main__":
     logger.info("Starting bootstrap process...")
     try:
+        venvclass = Venv(packages=["python-dotenv==1.2.4"], venv_dir=".venv")
+        if not venvclass.setup():
+            logger.error("Failed to Create virtual environment/install dependencies. Exiting.")
+            sys.exit(1)
+
+        # Lazy load dotenv library after switched/created VENV and made sure is installed!
+        from dotenv import load_dotenv
         if not load_env():
             logger.warning("Failed to load environment variables. Proceeding with existing environment.")
 
         if not check_env():
             logger.error("Environment check failed. Exiting.")
-            exit(1)
+            sys.exit(1)
 
         if not go_to_repo_root():
             logger.error("Failed to change to repository root. Exiting.")
-            exit(1)
+            sys.exit(1)
 
         if not install_dependencies():
             logger.error("Dependency installation failed. Exiting.")
-            exit(1)
+            sys.exit(1)
 
         if not run_infrastructure_bootstrap():
             logger.error("Infrastructure bootstrap failed. Exiting.")
-            exit(1)
+            sys.exit(1)
 
         ips = get_ips_from_terraform()
         if not ips:
             logger.error("Failed to retrieve IPs from Terraform outputs. Exiting.")
-            exit(1)
+            sys.exit(1)
 
         logger.info("Infrastructure bootstrap completed successfully.")
         if not wait_until_ready(ips):
             logger.error("Something went wrong while checking the availability of the Guests. Exiting.")
-            exit(1)
+            sys.exit(1)
 
         logger.info("Starting Ansible playbook execution...")
         if not run_site_playbook():
             logger.error("Ansible playbook execution failed. Exiting.")
-            exit(1)
+            sys.exit(1)
 
         input("Please setup your reverse proxy login, then press enter!")
         if not setup_reverse_proxy():
             logger.error("Reverse Proxy setup failed. Exiting.")
-            exit(1)
+            sys.exit(1)
 
         logger.info("Bootstrap process completed successfully.")
-        exit(0)
+        sys.exit(0)
 
     except (RuntimeError, NotImplementedError) as e:
         logger.error(e)
-        exit(1)
+        sys.exit(1)
 
     except KeyboardInterrupt:
         logger.warning("Interrupted by user.")
-        exit(0)
+        sys.exit(0)
