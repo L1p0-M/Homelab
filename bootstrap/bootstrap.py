@@ -65,9 +65,8 @@ class Venv:
         '''Install pip dependencies'''
         try:
             if self.is_a_venv and self.packages != []:
-                subprocess.run([self.python_path, "-m", "pip", "install", *self.packages])
-                return True
-            return False
+                subprocess.run([self.python_path, "-m", "pip", "install", *self.packages], check=True)
+            return True
 
         except subprocess.CalledProcessError as e:
             logger.error(f"Error while installing dependencies in venv: {e}")
@@ -380,6 +379,7 @@ def check_env() -> bool:
 
 def load_env() -> bool:
     '''Load environment variables from .env file if it exists.'''
+    os.chdir(os.path.dirname(os.path.abspath(__file__)))
     if not os.path.exists(".env"):
         logger.warning(".env file not found. Skipping environment variable loading.")
         return False
