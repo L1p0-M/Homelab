@@ -45,6 +45,7 @@ jobs:
     name: "Run Ansible Playbook / Deploy Compose Services"
     needs: detect-changes
     uses: $/.github/workflows/run_ansible.yml
+    secrets: inherit
     with:
       args: ${{ needs.detect-changes.outputs.args }}
     concurrency:
