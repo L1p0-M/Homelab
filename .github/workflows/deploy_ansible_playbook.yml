@@ -44,7 +44,7 @@ jobs:
   deploy-services:
     name: "Run Ansible Playbook / Deploy Compose Services"
     needs: detect-changes
-    uses: L1p0-M/Homelab/.github/workflows/run_ansible.yml@main
+    uses: $/.github/workflows/run_ansible.yml
     with:
       args: ${{ needs.detect-changes.outputs.args }}
     concurrency:

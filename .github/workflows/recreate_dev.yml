@@ -46,7 +46,7 @@ jobs:
           - name: Wait until VM is available to setup
             run: |
                 echo "Waiting for the VM to be online ..."
-                while ! ping -c 1 -n -w 1 192.168.1.251;do
+                while ! ping -c 1 -n -w 1 192.168.1.251 &> /dev/null;do
                     echo "."
                     sleep 5
                 done
@@ -55,7 +55,7 @@ jobs:
     setup-dev-vm:
         needs: recreate-dev-vm
         name: Setup DEV Environment
-        uses: L1p0-M/Homelab/.github/workflows/run_ansible.yml@recreate_dev_env
+        uses: $/.github/workflows/run_ansible.yml
         with:
           args: "--limit Dev-Environment"
         concurrency:
