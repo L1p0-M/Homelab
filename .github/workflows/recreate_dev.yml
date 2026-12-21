@@ -45,12 +45,12 @@ jobs:
 
           - name: Wait until VM is available to setup
             run: |
-                printf "%s" "waiting for the VM to be online ..."
-                while ! ping -c 1 -n -w 1 192.168.1.251 &> /dev/null;do
-                    printf "%c" "."
+                echo "Waiting for the VM to be online ..."
+                while ! ping -c 1 -n -w 1 192.168.1.251;do
+                    echo "."
                     sleep 5
                 done
-                printf "\n%s\n"  "VM is online"
+                echo "VM is online"
 
     setup-dev-vm:
         needs: recreate-dev-vm
