@@ -55,3 +55,6 @@ jobs:
         uses: L1p0-M/Homelab/.github/workflows/run_ansible.yml@main
         with:
           args: "--limit Dev-Environment"
+        concurrency:
+          group: ansible-dev
+          cancel-in-progress: true
