@@ -1,0 +1,71 @@
+name: Run ansible playbook with args
+on:
+  workflow_call:
+    inputs:
+      args:
+        required: false
+        type: string
+        default: ''
+  workflow_dispatch:
+    inputs:
+      args:
+        description: 'Args for ansible playbook(e.g.: --limit docker-hosts --check )'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  run-playbook:
+    name: "Run Ansible Playbook"
+    runs-on: self-hosted
+    concurrency:
+      group: ansible-playbook
+      cancel-in-progress: true
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install SOPS
+        uses: nhedger/setup-sops@v3
+        with:
+          version: "3.13.3"
+
+      - name: Install Ansible & Dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install ansible
+          echo "$(ansible --version)"
+          ansible-galaxy collection install -r ${{ github.workspace }}/ansible/requirements.yml
+
+      - name: Setup SSH key
+        uses: webfactory/ssh-agent@v0.10.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Setup Vault password
+        run: |
+          echo "${{ secrets.ANSIBLE_VAULT_PASSWORD }}" > ${{ github.workspace }}/ansible/.vault_pass
+
+      - name: Deploy stacks
+        working-directory: ${{ github.workspace }}/ansible
+        env:
+          ANSIBLE_SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+          ANSIBLE_FORCE_COLOR: '1'
+          ANSIBLE_CONFIG: 'ansible.cfg'
+          ARGS: ${{ inputs.args }}
+        run: |
+          if [ -n "$ARGS" ]; then
+            echo "Executing ansible playbook with args: $ARGS"
+            ansible-playbook site.yml $ARGS
+          else
+            echo "Executing full ansible playbook"
+            ansible-playbook site.yml
+          fi
+
+      - name: Clean Up
+        if: always()
+        run: |
+          rm -f ${{ github.workspace }}/ansible/.vault_pass
