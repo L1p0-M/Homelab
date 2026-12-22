@@ -12,7 +12,7 @@ on:
       ANSIBLE_VAULT_PASSWORD:
         required: true
       SOPS_AGE_KEY:
-        required: true     
+        required: true
 
   workflow_dispatch:
     inputs:
