@@ -35,3 +35,6 @@
     mode: "0644"
     state: present
   notify: update index
+
+- name: Flush handlers to update index
+  ansible.builtin.meta: flush_handlers
