@@ -6,56 +6,59 @@ permissions:
   contents: read
 
 jobs:
-    recreate-dev-vm:
-        name: Recreate DEV Environment
-        runs-on: self-hosted
-        concurrency:
-          group: recreate-dev-vm
-          cancel-in-progress: true
-        env:
-          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.CF_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.CF_SECRET_ACCESS_KEY }}
-        steps:
-          - name: Checkout repository
-            uses: actions/checkout@v7
+  recreate-dev-vm:
+    name: Recreate DEV Environment
+    runs-on: self-hosted
+    concurrency:
+      group: recreate-dev-vm
+      cancel-in-progress: true
+    env:
+      SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.CF_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.CF_SECRET_ACCESS_KEY }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
 
-          - name: Install Terraform
-            uses: hashicorp/setup-terraform@v4
+      - name: Install Terraform
+        uses: hashicorp/setup-terraform@v4
 
-          - name: Run Terraform init
-            working-directory: ${{ github.workspace }}/terraform/PVE
-            run: |
-                terraform init -input=false
+      - name: Run Terraform init
+        working-directory: ${{ github.workspace }}/terraform/PVE
+        run: |
+            terraform init -input=false
 
-          - name: Destroy VM
-            working-directory: ${{ github.workspace }}/terraform/PVE
-            run: |
-                terraform destroy -auto-approve -target module.dev-env.proxmox_virtual_environment_vm.vm
+      - name: Destroy VM
+        working-directory: ${{ github.workspace }}/terraform/PVE
+        run: |
+            terraform destroy -auto-approve -target module.dev-env.proxmox_virtual_environment_vm.vm
+            sleep 5
+
+      - name: Recreate VM
+        working-directory: ${{ github.workspace }}/terraform/PVE
+        run: |
+            terraform apply -auto-approve -target module.dev-env.proxmox_virtual_environment_vm.vm
+            sleep 5
+
+      - name: Wait until VM is available to setup
+        run: |
+            echo "Waiting for the VM to be online ..."
+            while ! ping -c 1 -n -w 1 192.168.1.251 &> /dev/null;do
+                echo "."
                 sleep 5
+            done
+            echo "VM is online"
 
-          - name: Recreate VM
-            working-directory: ${{ github.workspace }}/terraform/PVE
-            run: |
-                terraform apply -auto-approve -target module.dev-env.proxmox_virtual_environment_vm.vm
-                sleep 5
-
-          - name: Wait until VM is available to setup
-            run: |
-                echo "Waiting for the VM to be online ..."
-                while ! ping -c 1 -n -w 1 192.168.1.251 &> /dev/null;do
-                    echo "."
-                    sleep 5
-                done
-                echo "VM is online"
-
-    setup-dev-vm:
-        needs: recreate-dev-vm
-        name: Setup DEV Environment
-        uses: $/.github/workflows/run_ansible.yml
-        secrets: inherit
-        with:
-          args: "--limit Dev-Environment"
-        concurrency:
-          group: ansible-dev
-          cancel-in-progress: true
+  setup-dev-vm:
+    needs: recreate-dev-vm
+    name: Setup DEV Environment
+    uses: $/.github/workflows/run_ansible.yml
+    secrets:
+      SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+      ANSIBLE_VAULT_PASSWORD: ${{ secrets.ANSIBLE_VAULT_PASSWORD }}
+      SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+    with:
+      args: "--limit Dev-Environment"
+    concurrency:
+      group: ansible-dev
+      cancel-in-progress: true

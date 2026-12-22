@@ -11,6 +11,8 @@ def process_input(changed_dirs):
     for dir in changed_dirs:
         print(f"Processing directory: {dir}")
         parts = pathlibpath(dir).parts
+        if not any("Configs" == part for part in parts):
+            continue
         if len(parts) >= 2:  # NODE/VM/Configs/
             folder_name = parts[1]
             vm_name = folder_name.replace("_", "-")

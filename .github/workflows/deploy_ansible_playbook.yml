@@ -45,7 +45,10 @@ jobs:
     name: "Run Ansible Playbook / Deploy Compose Services"
     needs: detect-changes
     uses: $/.github/workflows/run_ansible.yml
-    secrets: inherit
+    secrets:
+      SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+      ANSIBLE_VAULT_PASSWORD: ${{ secrets.ANSIBLE_VAULT_PASSWORD }}
+      SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
     with:
       args: ${{ needs.detect-changes.outputs.args }}
     concurrency:

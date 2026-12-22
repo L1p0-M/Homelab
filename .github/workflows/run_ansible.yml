@@ -6,6 +6,14 @@ on:
         required: false
         type: string
         default: ''
+    secrets:
+      SSH_PRIVATE_KEY:
+        required: true
+      ANSIBLE_VAULT_PASSWORD:
+        required: true
+      SOPS_AGE_KEY:
+        required: true     
+
   workflow_dispatch:
     inputs:
       args:
