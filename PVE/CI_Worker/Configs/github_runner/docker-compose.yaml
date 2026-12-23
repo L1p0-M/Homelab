@@ -1,7 +1,7 @@
 ---
 services:
   runner-controller:
-    image: ghcr.io/l1p0-m/github-runner-controller:v2.337.0@sha256:7ca9a41c4fe2ddda5443cfabb11903785128a07a57557d7a134ad510acee7153
+    image: ghcr.io/l1p0-m/github-runner-controller:v2.339.1@sha256:8215badd68fc22ea4a3abdc691ce7c657f3eba69e8593237434d785a7f7aebb7
     container_name: runner-controller
     restart: unless-stopped
     environment:
