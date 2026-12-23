@@ -433,11 +433,11 @@ class AnsibleInventory:
                 return []
 
             for node in vars.keys():
-                lines.append(f"NODE_{node}")
+                lines.append(f"node_{node.lower()}")
 
             ansible_groups = {}
             for node, guests in vars.items():
-                lines.append(f"\n[NODE_{node}]")
+                lines.append(f"\n[node_{node.lower()}]")
 
                 for guest_details in guests.values():
                     if isinstance(guest_details, dict) and guest_details.get("hostname", None) and guest_details.get("ip", None):

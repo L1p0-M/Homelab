@@ -3,7 +3,7 @@ module "dev-env" {
     node_config = var.node_config
     depends_on = [module.bootstrap]
 
-    ansible_groups = ["docker_hosts"]
+    ansible_groups = ["docker_hosts", "dev"]
 
     config = {
         vm_id          = 900
