@@ -76,6 +76,8 @@ jobs:
                   continue
 
               for img in image:
+                  if "@" in img:
+                    img = img.split("@")[0]
                   matrix_output.append({
                     "file": file,
                     "image": img
@@ -102,7 +104,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install yamllint
 
-      - name: Lint YAML files & Validate Compose File
+      - name: Lint YAML files
         env:
           CHANGED_FILES: ${{ needs.detect-changes.outputs.yaml }}
         run: |
