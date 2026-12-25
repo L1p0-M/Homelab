@@ -8,6 +8,7 @@ services:
       - "5678:5678"
     environment:
       - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
+      - N8N_SKIP_AUTH_ON_OAUTH_CALLBACK=true
       - N8N_HOST=${SUBDOMAIN}.${DOMAIN_NAME}
       - N8N_PORT=5678
       - N8N_PROTOCOL=https
