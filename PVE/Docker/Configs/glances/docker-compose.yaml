@@ -1,7 +1,7 @@
 ---
 services:
   glances:
-    image: nicolargo/glances:5.0.0
+    image: nicolargo/glances:5.0.1
     container_name: Glances
     environment:
       - GLANCES_OPT=-w
