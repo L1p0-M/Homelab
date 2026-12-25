@@ -1,6 +1,6 @@
 services:
   peanut:
-    image: brandawg93/peanut:6.2.0
+    image: brandawg93/peanut:6.3.0
     container_name: PeaNUT
     restart: unless-stopped
     environment:
