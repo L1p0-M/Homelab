@@ -1,6 +1,11 @@
 <div align="center">
 
-![img](./assets/logo.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/logo-white.png">
+  <source media="(prefers-color-scheme: light)" srcset="assets/logo-black.png">
+  <img alt="L1p0 Industries logo" src="assets/logo-white.png">
+</picture>
+
 # Homelab Infrastructure
 Welcome to the documentation and configuration repository for my self-hosted 4-node physical server cluster. This infrastructure powers my private cloud, automated disaster recovery pipelines, custom AI workloads, and CI/CD pipelines. Click [here](https://portfolio.l1p0-industries.hu/homelab-details.html) for an in-depth overview.
  
