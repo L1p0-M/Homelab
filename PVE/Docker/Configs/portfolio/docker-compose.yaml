@@ -1,7 +1,7 @@
 ---
 services:
   portfolio:
-    image: ghcr.io/l1p0-m/portfolio-site:latest@sha256:224724157cc77a6c433a41239a44bb58dc2cc85024b6cde40bab0d3fa4857fb1
+    image: ghcr.io/l1p0-m/portfolio-site:latest@sha256:350ddf24e44aad57bba3a94c74b460f79d937d91ac650f89af581d4ab8a90d54
     container_name: portfolio
     restart: unless-stopped
 networks:
