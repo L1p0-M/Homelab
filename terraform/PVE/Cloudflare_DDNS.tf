@@ -24,6 +24,7 @@ module "cloudflare_ddns" {
             "debian",
             "linux",
             "production",
+            "ddns",
         ]
         description        = <<-EOT
                     <div align='center'>

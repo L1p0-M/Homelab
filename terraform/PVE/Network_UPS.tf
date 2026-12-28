@@ -31,6 +31,7 @@ module "network_ups" {
             "debian",
             "linux",
             "production",
+            "ups",
         ]
         description        = <<-EOT
                     <div align='center'>

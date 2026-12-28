@@ -25,6 +25,7 @@ module "wireguard" {
             "debian",
             "linux",
             "production",
+            "vpn",
         ]
         description        = <<-EOT
                     <div align='center'>
