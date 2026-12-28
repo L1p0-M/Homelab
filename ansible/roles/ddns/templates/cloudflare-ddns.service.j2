@@ -3,8 +3,8 @@ Description=Cloudflare DDNS Service (Go run)
 After=network.target
 
 [Service]
-Environment="CLOUDFLARE_API_TOKEN={{ cloudflare_token }}"
-Environment="DOMAINS={{ cloudflare_domain }}"
+Environment="CLOUDFLARE_API_TOKEN={{ secrets["api_token"] }}"
+Environment="DOMAINS={{ secrets["domain_name"] }}"
 Environment="PROXIED=true"
 Environment="IP6_PROVIDER=cloudflare.trace"
 Environment="GOPATH=/root/go"

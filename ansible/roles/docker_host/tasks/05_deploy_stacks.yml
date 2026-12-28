@@ -5,7 +5,7 @@
     state: directory
     mode: "2775"
     group: "homelab-devs"
-    owner: "{{ my_user }}"
+    owner: "{{ secrets['my_user']['username'] }}"
   loop: "{{ app_stacks | default([]) }}"
 
 - name: Remove legacy docker-compose.yml from remote host
@@ -19,7 +19,7 @@
     src: "{{ lookup('ansible.builtin.first_found', find_spec) }}"
     dest: "{{ docker_host_stacks_dir }}/{{ item | basename }}/docker-compose.yaml"
     mode: "0664"
-    owner: "{{ deploy_user }}"
+    owner: "{{ secrets['deploy_user']['username'] }}"
     group: "homelab-devs"
   loop: "{{ app_stacks | default([]) }}"
   vars:
@@ -35,7 +35,7 @@
     content: "{{ lookup('community.sops.sops', item + '/.env.enc', input_type='dotenv', output_type='dotenv', age_key=sops_key) }}"
     dest: "{{ docker_host_stacks_dir }}/{{ item | basename }}/.env"
     mode: "0660"
-    owner: "{{ deploy_user }}"
+    owner: "{{ secrets['deploy_user']['username'] }}"
     group: "homelab-devs"
   when: query("ansible.builtin.fileglob", item + "/.env.enc") | length > 0
   loop: "{{ app_stacks | default([]) }}"
@@ -45,7 +45,7 @@
     path: "{{ docker_host_stacks_dir }}/{{ item_stack_name }}/{{ relative_template_path | dirname }}"
     state: directory
     mode: "2775"
-    owner: "{{ my_user }}"
+    owner: "{{ secrets['my_user']['username'] }}"
     group: "homelab-devs"
   loop: "{{ app_templates | default([]) }}"
   loop_control:
@@ -61,7 +61,7 @@
     src: "{{ template_item }}"
     dest: "{{ docker_host_stacks_dir }}/{{ item_stack_name }}/{{ relative_template_path }}"
     mode: "0664"
-    owner: "{{ deploy_user }}"
+    owner: "{{ secrets['deploy_user']['username'] }}"
     group: "homelab-devs"
   loop: "{{ app_templates | default([]) }}"
   loop_control:

@@ -1,2 +1,4 @@
 #! /bin/bash
-echo -e "Subject: UPS Monitor \n\n$*" | sendmail -t "{{ email_to }}"
+{% if ups_not_email_to is defined %}
+echo -e "Subject: UPS Monitor \n\n$*" | sendmail -t "{{ ups_nut_email_to }}"
+{% endif %}

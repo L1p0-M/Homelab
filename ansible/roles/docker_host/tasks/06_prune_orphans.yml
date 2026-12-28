@@ -5,7 +5,7 @@
     state: directory
     mode: "2775"
     group: "homelab-devs"
-    owner: "{{ my_user }}"
+    owner: "{{ secrets['my_user']['username'] }}"
 
 - name: Extract stack names from Git app_stacks
   ansible.builtin.set_fact:

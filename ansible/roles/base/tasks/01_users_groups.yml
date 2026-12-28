@@ -4,6 +4,12 @@
     name: homelab-devs
     state: present
 
+- name: Load User Secrets
+  community.sops.load_vars:
+    file: ../secrets/users.enc.yaml
+    name: secrets
+  no_log: true
+
 - name: Ensure default users exists
   ansible.builtin.user:
     name: "{{ item.name }}"
@@ -14,10 +20,11 @@
     shell: /bin/bash
     password: "{{ item.password }}"
   loop:
-    - name: "{{ my_user }}"
-      password: "{{ my_user_pass }}"
-    - name: "{{ deploy_user }}"
-      password: "{{ deploy_user_pass }}"
+    - name: "{{ secrets['my_user']['username'] }}"
+      password: "{{ secrets['my_user']['password'] }}"
+    - name: "{{ secrets['deploy_user']['username'] }}"
+      password: "{{ secrets['deploy_user']['password'] }}"
+  no_log: true
 
 - name: Ensure ssh key exists for users
   ansible.posix.authorized_key:
@@ -26,8 +33,9 @@
     user: "{{ item.name }}"
     state: present
   loop:
-    - name: "{{ my_user }}"
-      pub_key: "{{ my_user_ssh_key }}"
-    - name: "{{ deploy_user }}"
-      pub_key: "{{ deploy_ssh_key }}"
+    - name: "{{ secrets['my_user']['username'] }}"
+      pub_key: "{{ secrets['my_user']['ssh_key'] }}"
+    - name: "{{ secrets['deploy_user']['username'] }}"
+      pub_key: "{{ secrets['deploy_user']['ssh_key'] }}"
   notify: "restart ssh"
+  no_log: true

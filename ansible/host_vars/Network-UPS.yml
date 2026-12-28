@@ -13,5 +13,5 @@ ups_nut_ups_battery_voltage_low: 22.00
 ups_nut_ups_runtimecal: 360,100,840,50
 ups_nut_listen_ip: "0.0.0.0"
 ups_nut_listen_port: "3493"
-ups_nut_admin_user: "{{ nut_server_admin_user }}"
-ups_nut_admin_password: "{{ nut_server_admin_pass }}"
+ups_nut_admin_user: "{{ lookup('community.sops.sops', '../secrets/ups.enc.yaml', extract='[\"admin_user\"]') }}"
+ups_nut_admin_password: "{{ lookup('community.sops.sops', '../secrets/ups.enc.yaml', extract='[\"admin_password\"]') }}"
