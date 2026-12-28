@@ -76,7 +76,7 @@ Homelab/
 │   └── .env.template          # .env file template for the DR Script
 │
 ├── PVE/                       # Configs & Documentation of the Main Node
-├── AI/                        # Configs & Documentation of the the AI Node
+├── AI/                        # Configs & Documentation of the AI Node
 │
 ├── assets/                    # Repo assets
 ├── .gitignore                 # gitignore file
@@ -102,15 +102,15 @@ Homelab/
 
 ## Disaster Recovery & Backup Strategy (3-2-1 Rule)
 
-## Bootstrap & Disaster Recovery
+### Bootstrap & Disaster Recovery
 
 The repo contains an **automated Disaster Recovery (DR) & Bootstrap script** designed to provision and configure the entire Homelab infrastructure **from scratch** with a single command. Read more about it [here](bootstrap/)
 
-## Backup Strategy
+### Backup Strategy
 
 Data integrity and high availability are core priorities of this homelab architecture:
 
-* **Primary On-Site Backups:** The **PVE** node backs up local workloads directly to its local ZFS ZRAID1 pool 3 times a week.
+* **Primary On-Site Backups:** The **PVE** node backs up local workloads directly to its local ZFS mirror pool 3 times a week.
 * **Cold Offline Backup (Local Storage):** Once a week, the primary **PVE** node executes an automated backup of all critical VMs and LXC containers to a physically attached external hard drive.
 * **Automated WoL & Remote Backup Workflow:** 
   * The **BACKUP** node remains powered off to save energy. 
@@ -121,7 +121,7 @@ Data integrity and high availability are core priorities of this homelab archite
 
 ---
 
-### Monitoring, Alerting & Observability
+## Monitoring, Alerting & Observability
 
 System health and performance are continuously tracked via a centralized observability stack:
 
@@ -133,7 +133,7 @@ System health and performance are continuously tracked via a centralized observa
 
 ---
 
-### AI Workloads & Local Inference
+## AI Workloads & Local Inference
 
 The purpose-built AI node enables local inference for private LLMs and AI models in a privacy-focused environment:
 
@@ -147,16 +147,16 @@ The purpose-built AI node enables local inference for private LLMs and AI models
 
 ## Secrets Management
 
-All sensitive data is encrypted with **SOPS+age**, and stored inside `.env.enc` and `secrets.yaml.enc` files. The workflows & DR script decrypts them in runtime using the provided key.
+All sensitive data is encrypted with **SOPS+age**, and stored inside `.env.enc` and `secrets.yaml.enc` files. The workflows & DR script decrypt them at runtime using the provided key.
 
 ### Required Repository Secrets
 
 * `ANSIBLE_VAULT_PASSWORD` — The Ansible Vault password to unlock it.
 * `BOT_TOKEN` — The GitHub `fine-grained` token of your bot account (for PRs)
 * `CF_ACCESS_KEY_ID` — Access key id for `Cloudflare R2` storage
-* `CF_SECRET_ACCESS_KEY` - Access key for `Cloudflare R2` storage
-* `SOPS_AGE_KEY` - Age Key for decrypting the `SOPS` encrypted files
-* `SSH_PRIVATE_KEY` - Private Key for Ansible deploy user
+* `CF_SECRET_ACCESS_KEY` — Secret Access key for `Cloudflare R2` storage
+* `SOPS_AGE_KEY` — Age Key for decrypting the `SOPS` encrypted files
+* `SSH_PRIVATE_KEY` — Private Key for Ansible deploy user
 
 ---
 
