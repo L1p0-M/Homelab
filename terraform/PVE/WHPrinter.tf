@@ -17,6 +17,7 @@ module "whprinter" {
             "alpine",
             "linux",
             "production",
+            "printer",
         ]
         scsi_hardware   = "virtio-scsi-single"
         usb_passthrough = [
