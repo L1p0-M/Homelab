@@ -19,7 +19,7 @@ scrape_configs:
     scrape_interval: 60s
     metrics_path: /api/prometheus
     authorization:
-      credentials: '{{ ha_token }}'
+      credentials: '{{ metrics_secrets["ha_token"] }}'
     scheme: http
     static_configs:
       - targets:
@@ -30,15 +30,18 @@ scrape_configs:
 {% endfor %}
 {% endif %}
 
+{% if docker_hosts in groups %}
   - job_name: "cadvisor"
     static_configs:
       - targets:
-        - '{{ cadvisor_endpoint }}'
+{% for host in groups["docker_hosts"] | default([]) %}
+{% if hostvars[host].ansible_host is defined %}
+        - '{{ hostvars[host].ansible_host }}:9292'
 
   - job_name: 'pve'
     static_configs:
       - targets:
-        - '{{ pve_host_endpoint }}'
+        - '{{ metrics_secrets["pve_host_endpoint"] }}'
     metrics_path: /pve
     params:
       module: [default]

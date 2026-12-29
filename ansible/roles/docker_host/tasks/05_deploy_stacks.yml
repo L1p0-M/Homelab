@@ -32,13 +32,14 @@
 
 - name: Write decrypted .env file to remote host
   ansible.builtin.copy:
-    content: "{{ lookup('community.sops.sops', item + '/.env.enc', input_type='dotenv', output_type='dotenv', age_key=sops_key) }}"
+    content: "{{ lookup('community.sops.sops', item + '/.env.enc', input_type='dotenv', output_type='dotenv') }}"
     dest: "{{ docker_host_stacks_dir }}/{{ item | basename }}/.env"
     mode: "0660"
     owner: "{{ secrets['deploy_user']['username'] }}"
     group: "homelab-devs"
   when: query("ansible.builtin.fileglob", item + "/.env.enc") | length > 0
   loop: "{{ app_stacks | default([]) }}"
+  no_log: true
 
 - name: Ensure subdirectories for templates exist on remote host
   ansible.builtin.file:
@@ -56,6 +57,12 @@
     relative_raw_path: "{{ template_item | relpath(parent_stack) }}"
     relative_template_path: "{{ relative_raw_path | regex_replace('\\.template\\.j2$', '') }}"
 
+- name: Load metric secrets
+  community.sops.load_vars:
+    file: ../secrets/metrics.enc.yaml
+    name: metrics_secrets
+  no_log: true
+
 - name: Render and Copy template files to remote host
   ansible.builtin.template:
     src: "{{ template_item }}"
@@ -71,6 +78,7 @@
     item_stack_name: "{{ parent_stack | basename }}"
     relative_raw_path: "{{ template_item | relpath(parent_stack) }}"
     relative_template_path: "{{ relative_raw_path | regex_replace('\\.template\\.j2$', '') }}"
+  no_log: true
 
 - name: Deploy Docker Compose stack
   community.docker.docker_compose_v2:
