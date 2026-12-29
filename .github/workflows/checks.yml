@@ -152,6 +152,7 @@ jobs:
           format: "table"
           output: "${{ github.workspace }}/report.txt"
           severity: "CRITICAL,HIGH"
+          scanners: "vuln"
           skip-setup-trivy: true
           hide-progress: true
           exit-code: 0
