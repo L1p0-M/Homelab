@@ -95,7 +95,7 @@ jobs:
             head -c 65000 "${{ matrix.files }}/plan_output.txt" > "${{ matrix.files }}/plan_truncated.txt"
             printf '\n\n*Output truncated to fit GitHub comment limit!!*' >> "${{ matrix.files }}/plan_truncated.txt"
           else
-            cp "${{ matrix.files }}/report.txt" "${{ matrix.files }}/plan_truncated.txt"
+            cp "${{ matrix.files }}/plan_output.txt" "${{ matrix.files }}/plan_truncated.txt"
           fi
 
       - name: Comment Plan output on PR
@@ -106,7 +106,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.BOT_TOKEN }}
           path: "${{ matrix.files }}/plan_truncated.txt"
           message: |
-            ### 📋 Terraform Plan: ${{ matrix.files }}
+            ### 📋 Terraform Plan: `${{ matrix.files }}`
             <details>
             <summary>Show Plan Output</summary>
 
