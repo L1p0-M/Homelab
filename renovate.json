@@ -11,7 +11,6 @@
     "dockerfile",
     "github-actions",
     "ansible",
-    "ansible-galaxy",
     "terraform"
     
   ],
@@ -28,14 +27,6 @@
       "digest": {
         "enabled": true
       }
-    },
-    {
-      "matchPackageNames": ["renovate/renovate", "ghcr.io/l1p0-m/renovate-cron"],
-      "groupName": "Renovate",
-      "commitMessageTopic": "Renovate: {{{depName}}}",
-      "matchUpdateTypes": ["minor", "patch"],
-      "schedule": ["* 8-12 * * 1"],
-      "automerge": true
     },
     {
       "description": "Docker Compose fles to one groupped pr",
