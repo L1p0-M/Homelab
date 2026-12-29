@@ -14,5 +14,5 @@ terraform {
 }
 
 provider "cloudflare" {
-  api_token = data.sops_file.secrets.data["cloudflare.api_token"]
+  api_token = data.sops_file.secrets.data["api_token"]
 }

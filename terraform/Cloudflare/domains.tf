@@ -2,7 +2,7 @@
 module "domains" {
   source = "../modules/cloudflare"
 
-  domain_name = data.sops_file.secrets.data["cloudflare.domain_name"]
+  domain_name = data.sops_file.secrets.data["domain_name"]
 
   records = {
     "bitwarden" = {

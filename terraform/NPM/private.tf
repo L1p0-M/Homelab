@@ -2,13 +2,13 @@
 module "private_proxy_records" {
     source = "../modules/nginxproxymanager"
 
-    domain_name = data.sops_file.secrets.data["cloudflare.domain_name"]
+    domain_name = data.sops_file.cf_secrets.data["domain_name"]
 
     ssl = {
         domain_names = ["*.local.@"]
-        letsencrypt_email = data.sops_file.secrets.data["npm.lets_encrypt.email"]
+        letsencrypt_email = data.sops_file.secrets.data["lets_encrypt.email"]
         ssl_provider = "cloudflare"
-        dns_auth_token = data.sops_file.secrets.data["npm.lets_encrypt.cf_auth"]
+        dns_auth_token = data.sops_file.secrets.data["lets_encrypt.cf_auth"]
     }
 
     records = {

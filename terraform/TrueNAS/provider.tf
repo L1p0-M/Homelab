@@ -12,9 +12,9 @@ terraform {
 }
 
 provider "truenas" {
-  endpoint = data.sops_file.secrets.data["truenas.endpoint"]
-  api_key  = var.truenas_api_key != null ? var.truenas_api_key : data.sops_file.secrets.data["truenas.api_key"]
+  endpoint = data.sops_file.secrets.data["endpoint"]
+  api_key  = var.truenas_api_key != null ? var.truenas_api_key : data.sops_file.secrets.data["api_key"]
   insecure = true
-  username = data.sops_file.secrets.data["truenas.user"]
+  username = data.sops_file.secrets.data["user"]
 }
 
