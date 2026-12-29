@@ -15,3 +15,61 @@
     name: docker
     enabled: true
     state: started
+
+- name: Check installed cadvisor version
+  ansible.builtin.command:
+    cmd: "/usr/local/bin/cadvisor --version"
+  register: docker_host_cadvisor_installed
+  failed_when: false
+  changed_when: false
+
+- name: Download cadvisor binary
+  ansible.builtin.get_url:
+    decompress: false
+    dest: "/tmp/cadvisor-{{ docker_host_cadvisor_version }}"
+    url: https://github.com/google/cadvisor/releases/download/{{ docker_host_cadvisor_version }}/cadvisor-{{ docker_host_cadvisor_version }}-linux-amd64
+    owner: "root"
+    group: "root"
+    mode: "0664"
+  when: "docker_host_cadvisor_version not in docker_host_cadvisor_installed.stdout"
+
+- name: Remove old version
+  ansible.builtin.file:
+    state: absent
+    path: "/usr/local/bin/cadvisor"
+  when: "docker_host_cadvisor_version not in docker_host_cadvisor_installed.stdout"
+
+- name: Install new version
+  ansible.builtin.copy:
+    remote_src: true
+    src: "/tmp/cadvisor-{{ docker_host_cadvisor_version }}"
+    dest: "/usr/local/bin/cadvisor"
+    mode: "0755"
+    owner: "root"
+    group: "root"
+  when: "docker_host_cadvisor_version not in docker_host_cadvisor_installed.stdout"
+
+- name: Clean up downloaded binary
+  ansible.builtin.file:
+    path: "/tmp/cadvisor-{{ docker_host_cadvisor_version }}"
+    state: absent
+  when: "docker_host_cadvisor_version not in docker_host_cadvisor_installed.stdout"
+
+- name: Ensure cadvisor service exists
+  ansible.builtin.template:
+    src: "cadvisor.service.j2"
+    dest: "/etc/systemd/system/cadvisor.service"
+    mode: "0644"
+    owner: "root"
+    group: "root"
+  notify: restart cadvisor
+  no_log: true
+
+- name: Flush handlers immediately to apply systemd unit changes
+  ansible.builtin.meta: flush_handlers
+
+- name: Ensure cadvisor service is enabled and started
+  ansible.builtin.systemd_service:
+    name: cadvisor.service
+    enabled: true
+    state: started
