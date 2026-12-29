@@ -88,45 +88,33 @@ jobs:
         run: |
             terraform apply -auto-approve tfplan
 
-      - name: Comment Plan output on PR
-        uses: actions/github-script@v9
+      - name: Make sure the plan is not too long for a PR comment
         if: github.event_name == 'pull_request'
-        env:
-          TARGET: ${{ matrix.files }}
+        run: |
+          if [ $(wc -c < "${{ matrix.files }}/plan_output.txt") -gt 65000 ]; then
+            head -c 65000 "${{ matrix.files }}/plan_output.txt" > "${{ matrix.files }}/plan_truncated.txt"
+            printf '\n\n*Output truncated to fit GitHub comment limit!!*' >> "${{ matrix.files }}/plan_truncated.txt"
+          else
+            cp "${{ matrix.files }}/report.txt" "${{ matrix.files }}/plan_truncated.txt"
+          fi
+
+      - name: Comment Plan output on PR
+        uses: marocchino/sticky-pull-request-comment@v4.0.2
+        if: github.event_name == 'pull_request'
         with:
-          github-token: ${{ secrets.BOT_TOKEN }}
-          script: |
-            const fs = require('fs');
-            const planFile = `${process.env.TARGET}/plan_output.txt`;
+          header: "${{ matrix.files }}"
+          GITHUB_TOKEN: ${{ secrets.BOT_TOKEN }}
+          path: "${{ matrix.files }}/plan_truncated.txt"
+          message: |
+            ### 📋 Terraform Plan: ${{ matrix.files }}
+            <details>
+            <summary>Show Plan Output</summary>
 
-            let planText = "";
-            if (fs.existsSync(planFile)) {
-              planText = fs.readFileSync(planFile, 'utf8');
-            } else {
-              planText = "Plan output file not found.";
-            }
+            ```
 
-            // GitHub limit is 65,000 char
-            const maxLen = 60000;
-            if (planText.length > maxLen) {
-              planText = planText.substring(0, maxLen) + "\n... (truncated)";
-            }
-
-            const output = `### 📋 Terraform Plan: \`${process.env.TARGET}\`
-
-            <details><summary>Show Plan Output</summary>
-
-            \`\`\`hcl
-            ${planText}
-            \`\`\`
+            {{{content}}}
+            ```
 
             </details>
 
-            *Pusher: @${{ github.actor }}, Action: \`${{ github.event_name }}\`*`;
-
-            github.rest.issues.createComment({
-              issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body: output
-            })
+            *Pusher: @${{ github.actor }}, Action: `${{ github.event_name }}`*
