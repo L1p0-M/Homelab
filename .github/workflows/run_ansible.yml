@@ -9,8 +9,6 @@ on:
     secrets:
       SSH_PRIVATE_KEY:
         required: true
-      ANSIBLE_VAULT_PASSWORD:
-        required: true
       SOPS_AGE_KEY:
         required: true
 
@@ -54,10 +52,6 @@ jobs:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
           log-public-key: false
 
-      - name: Setup Vault password
-        run: |
-          echo "${{ secrets.ANSIBLE_VAULT_PASSWORD }}" > ${{ github.workspace }}/ansible/.vault_pass
-
       - name: Deploy stacks
         working-directory: ${{ github.workspace }}/ansible
         env:
@@ -73,8 +67,3 @@ jobs:
             echo "Executing full ansible playbook"
             ansible-playbook site.yml
           fi
-
-      - name: Clean Up
-        if: always()
-        run: |
-          rm -f ${{ github.workspace }}/ansible/.vault_pass
