@@ -1,6 +1,6 @@
 services:
   ombi:
-    image: ghcr.io/linuxserver/ombi:latest
+    image: ghcr.io/linuxserver/ombi:latest@sha256:d493ea6aeeb50f92e22c6c0c9ef70b630b0b2cc7446aa999b056631bb3c115cc
     container_name: ombi
     environment:
       - PUID=1000
