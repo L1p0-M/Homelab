@@ -1,7 +1,7 @@
 ---
 services:
   jackett:
-    image: ghcr.io/linuxserver/jackett:latest@sha256:6b538b14310bd056fca46ac8aac9594edc896c739c3ebdad813e3d0710dfbf4a
+    image: ghcr.io/linuxserver/jackett:latest@sha256:298f143e1bc6e16153e662a63ef91ed72d9f033140afe9b123188af24517b0d3
     container_name: jackett
     environment:
       - PUID=1000
