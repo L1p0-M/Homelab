@@ -55,7 +55,7 @@ jobs:
       - name: Deploy stacks
         working-directory: ${{ github.workspace }}/ansible
         env:
-          ANSIBLE_SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
           ANSIBLE_FORCE_COLOR: '1'
           ANSIBLE_CONFIG: 'ansible.cfg'
           ARGS: ${{ inputs.args }}
