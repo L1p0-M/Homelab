@@ -12,8 +12,20 @@
     "github-actions",
     "ansible",
     "ansible-galaxy",
-    "terraform"
+    "terraform",
+    "custom.regex"
     
+  ],
+  "customManagers": [
+   {
+     "customType": "regex",
+     "managerFilePatterns": [
+       "/(^|/)docker_host/defaults/main.yml$/"
+     ],
+     "matchStrings": [
+       "# renovate: datasource=(?<datasource>.*?) depName=(?<depName>.*?)\\ndocker_host_cadvisor_version:(?<currentValue>.*)"
+     ]
+   }
   ],
   "packageRules": [
     {
