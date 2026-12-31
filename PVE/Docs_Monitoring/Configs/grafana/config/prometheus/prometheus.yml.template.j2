@@ -37,6 +37,9 @@ scrape_configs:
 {% for host in groups["docker_hosts"] | default([]) %}
 {% if hostvars[host].ansible_host is defined %}
         - '{{ hostvars[host].ansible_host }}:9292'
+{% endif %}
+{% endfor %}
+{% endif %}
 
   - job_name: 'pve'
     static_configs:
