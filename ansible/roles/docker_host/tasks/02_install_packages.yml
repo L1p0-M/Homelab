@@ -63,7 +63,6 @@
     owner: "root"
     group: "root"
   notify: restart cadvisor
-  no_log: true
 
 - name: Flush handlers immediately to apply systemd unit changes
   ansible.builtin.meta: flush_handlers
