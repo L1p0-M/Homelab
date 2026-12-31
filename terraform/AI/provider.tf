@@ -14,11 +14,11 @@ terraform {
 }
 
 provider "proxmox" {
-  endpoint = data.sops_file.secrets.data["nodes.ai.endpoint"]
-  api_token = data.sops_file.secrets.data["nodes.ai.api_token"]
+  endpoint = data.sops_file.node_secrets.data["nodes.ai.endpoint"]
+  api_token = data.sops_file.node_secrets.data["nodes.ai.api_token"]
   insecure = true
   ssh {
-    password = data.sops_file.secrets.data["nodes.ai.password"]
-    username = data.sops_file.secrets.data["nodes.ai.username"]
+    password = data.sops_file.node_secrets.data["nodes.ai.password"]
+    username = data.sops_file.node_secrets.data["nodes.ai.username"]
   }
 }

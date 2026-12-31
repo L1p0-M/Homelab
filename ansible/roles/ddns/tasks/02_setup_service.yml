@@ -1,4 +1,10 @@
 ---
+- name: Load Cloudflare secrets
+  community.sops.load_vars:
+    file: "../secrets/cloudflare.enc.yaml"
+    name: secrets
+  no_log: true
+
 - name: Copy service file to remote host
   ansible.builtin.template:
     src: "cloudflare-ddns.service.j2"
@@ -7,6 +13,7 @@
     owner: "root"
     group: "root"
   notify: reload daemon
+  no_log: true
 
 - name: Flush handlers immediately to apply systemd unit changes
   ansible.builtin.meta: flush_handlers

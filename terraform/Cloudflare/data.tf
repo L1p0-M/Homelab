@@ -1,5 +1,5 @@
 
 data "sops_file" "secrets" {
-  source_file = "../secrets.yaml.enc"
+  source_file = abspath("${path.root}/../../secrets/cloudflare.enc.yaml")
   input_type = "yaml"
 }

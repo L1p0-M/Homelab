@@ -4,7 +4,7 @@ vpn_wg_dns: "8.8.8.8"
 vpn_wg_dns_local: "192.168.1.254"
 vpn_wg_interface: "wg0"
 vpn_wg_network_iface: "eth0"
-vpn_wg_endpoint: "vpn.{{ cloudflare_domain }}"
+vpn_wg_endpoint: "vpn.{{ lookup('community.sops.sops', '../secrets/cloudflare.enc.yaml', extract='[\"domain_name\"]') }}"
 vpn_wg_port: "51820"
 vpn_wg_allowed_ips: "10.22.120.0/24, 192.168.1.0/24"
 vpn_wg_clients:

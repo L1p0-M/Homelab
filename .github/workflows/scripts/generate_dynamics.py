@@ -457,9 +457,6 @@ class AnsibleInventory:
                     lines.append(f"\n[{role_name}]")
                     lines.extend(sorted(role_entries))
 
-            lines.append("\n[all:vars]")
-            lines.append('ansible_user="{{ deploy_user }}"')
-
             lines.append("")
             content = "\n".join(lines)
 

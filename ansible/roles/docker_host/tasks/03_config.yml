@@ -20,14 +20,17 @@
       }
   notify: restart docker
 
-- name: Ensure my user is in docker group
-  ansible.builtin.user:
-    name: "{{ my_user }}"
-    groups: docker
-    append: true
+- name: Load user secrets
+  community.sops.load_vars:
+    file: ../secrets/users.enc.yaml
+    name: secrets
 
-- name: Ensure deploy user is in docker group
+- name: Ensure my users are is in docker group
   ansible.builtin.user:
-    name: "{{ deploy_user }}"
+    name: "{{ item.name }}"
     groups: docker
     append: true
+  loop:
+    - name: "{{ secrets['my_user']['username'] }}"
+    - name: "{{ secrets['deploy_user']['username'] }}"
+  no_log: true

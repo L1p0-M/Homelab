@@ -1,4 +1,10 @@
 ---
+- name: Load User secrets
+  community.sops.load_vars:
+    file: ../secrets/users.enc.yaml
+    name: secrets
+  no_log: true
+
 - name: Ensure printer groups exists
   ansible.builtin.group:
     name: "{{ item }}"
@@ -7,7 +13,8 @@
 
 - name: Add my user to the groups
   ansible.builtin.user:
-    name: "{{ my_user }}"
+    name: "{{ secrets['my_user']['username'] }}"
     groups: "{{ printer_print_groups }}"
     append: true
     state: present
+  no_log: true

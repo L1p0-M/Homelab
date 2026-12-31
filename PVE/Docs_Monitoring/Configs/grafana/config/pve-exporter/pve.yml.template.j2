@@ -1,5 +1,5 @@
 default:
-  user: "{{ pve_exporter_name }}"
-  token_name: "{{ pve_exporter_token_name }}"
-  token_value: "{{ pve_exporter_token }}"
-  verify_ssl: true
+  user: "{{ metrics_secrets['pve_exporter_name'] }}"
+  token_name: "{{ metrics_secrets['pve_exporter_token_name'] }}"
+  token_value: "{{ metrics_secrets['pve_exporter_token'] }}"
+  verify_ssl: false

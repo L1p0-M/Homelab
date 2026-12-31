@@ -21,7 +21,7 @@ resource "truenas_network_interface" "network_iface" {
 
 resource "truenas_network_config" "network_config" {
   provider    = truenas
-  domain      = data.sops_file.secrets.data["cloudflare.domain_name"]
+  domain      = data.sops_file.cf_secrets.data["domain_name"]
   domains     = []
   hostname    = "truenas"
   hosts       = []
