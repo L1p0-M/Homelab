@@ -51,8 +51,7 @@ Homelab/
 │   ├── AI/                    # AI node configuration
 │   ├── Cloudflare/            # DNS zones & records management
 │   ├── NPM/                   # Private and Public Reverse Proxy Records
-│   ├── TrueNAS/               # TrueNAS configs (Shares, Users, etc.)
-│   └── secrets.yaml.enc       # SOPS Encrypted Infrastructure secrets
+│   └── TrueNAS/               # TrueNAS configs (Shares, Users, etc.)
 │
 ├── ansible/                   # System configurations
 │   ├── roles/                 # Modular role collection
@@ -66,7 +65,6 @@ Homelab/
 │   ├── host_vars/             # Per-node variables (eg. Docker Stacks)
 │   ├── site.yml               # Main Ansible Playbook
 │   ├── release_upgrade.yml    # Release Upgrade Playbook
-│   ├── bootstrap.yml          # Playbook for basic settings like ssh-keys
 │   ├── inventory.ini          # Auto-generated Ansible Host Inventory
 │   ├── requirements.yml       # Playbook requirements from ansible-galaxy
 │   └── ansible.cfg            # Ansible config file
@@ -77,7 +75,7 @@ Homelab/
 │
 ├── PVE/                       # Configs & Documentation of the Main Node
 ├── AI/                        # Configs & Documentation of the AI Node
-│
+├── secrets/                   # SOPS Encrypted Infrastructure secrets      
 ├── assets/                    # Repo assets
 ├── .gitignore                 # gitignore file
 ├── renovate.json              # Renovate auto-update config
@@ -147,11 +145,10 @@ The purpose-built AI node enables local inference for private LLMs and AI models
 
 ## Secrets Management
 
-All sensitive data is encrypted with **SOPS+age**, and stored inside `.env.enc` and `secrets.yaml.enc` files. The workflows & DR script decrypt them at runtime using the provided key.
+All sensitive data is encrypted with **SOPS+age**, and stored inside `.env.enc` and `secrets.enc.yaml` files. The workflows & DR script decrypt them at runtime using the provided key.
 
 ### Required Repository Secrets
 
-* `ANSIBLE_VAULT_PASSWORD` — The Ansible Vault password to unlock it.
 * `BOT_TOKEN` — The GitHub `fine-grained` token of your bot account (for PRs)
 * `CF_ACCESS_KEY_ID` — Access key id for `Cloudflare R2` storage
 * `CF_SECRET_ACCESS_KEY` — Secret Access key for `Cloudflare R2` storage
