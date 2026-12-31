@@ -9,8 +9,6 @@ app_stacks:
   - "../PVE/Docker/Configs/bitwarden_backup"
   - "../PVE/Docker/Configs/codeserver"
   - "../PVE/Docker/Configs/esphome"
-  - "../PVE/Docker/Configs/firefly3"
-  - "../PVE/Docker/Configs/glances"
   - "../PVE/Docker/Configs/homepage"
   - "../PVE/Docker/Configs/it-tools"
   - "../PVE/Docker/Configs/jackett"
