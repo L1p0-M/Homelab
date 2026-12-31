@@ -1,2 +1,2 @@
 ansible_become_password: "{{ lookup('community.sops.sops', '../secrets/users.enc.yaml', extract='[\"deploy_user\"][\"become_password\"]') }}"
-ansible_remote_user: "{{ lookup('community.sops.sops', '../secrets/users.enc.yaml', extract='[\"deploy_user\"][\"username\"]') }}"
+ansible_user: "{{ lookup('community.sops.sops', '../secrets/users.enc.yaml', extract='[\"deploy_user\"][\"username\"]') }}"
