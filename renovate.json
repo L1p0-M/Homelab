@@ -19,11 +19,12 @@
    {
      "customType": "regex",
      "managerFilePatterns": [
-       "/(^|/)docker_host/defaults/main.yml$/"
+       "/(^|/)docker_host/defaults/main\\.yml$/"
      ],
      "matchStrings": [
-       "# renovate: datasource=(?<datasource>.*?) depName=(?<depName>.*?)\\ndocker_host_cadvisor_version:(?<currentValue>.*)"
-     ]
+       "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+docker_host_cadvisor_version:\\s*\"?(?<currentValue>[^\"\\s]+)\"?"
+     ],
+     "versioningTemplate": "semver"
    }
   ],
   "packageRules": [
