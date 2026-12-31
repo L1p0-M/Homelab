@@ -52,8 +52,6 @@ This node is responsible for managing the following Docker stacks:
 - 📦 bitwarden_backup
 - 📦 codeserver
 - 📦 esphome
-- 📦 firefly3
-- 📦 glances
 - 📦 homepage
 - 📦 it-tools
 - 📦 jackett
