@@ -48,6 +48,7 @@
     owner: "root"
     group: "root"
   when: "docker_host_cadvisor_version not in docker_host_cadvisor_installed.stdout"
+  notify: restart cadvisor
 
 - name: Clean up downloaded binary
   ansible.builtin.file:
@@ -62,7 +63,7 @@
     mode: "0644"
     owner: "root"
     group: "root"
-  notify: restart cadvisor
+  notify: reload daemon
 
 - name: Flush handlers immediately to apply systemd unit changes
   ansible.builtin.meta: flush_handlers
