@@ -10,5 +10,6 @@ app_stacks:
   - "../PVE/Docs_Monitoring/Configs/speedtest"
 
 app_templates:
+  - "../PVE/Docs_Monitoring/Configs/grafana/config/loki/config.yml.j2"
   - "../PVE/Docs_Monitoring/Configs/grafana/config/prometheus/prometheus.yml.template.j2"
   - "../PVE/Docs_Monitoring/Configs/grafana/config/pve-exporter/pve.yml.template.j2"
