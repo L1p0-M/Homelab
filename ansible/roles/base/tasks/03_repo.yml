@@ -1,0 +1,33 @@
+---
+- name: Ensure keyring directory exists
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+  when: ansible_os_family == 'Debian'
+
+- name: Download Grafana official GPG key
+  ansible.builtin.get_url:
+    url: https://apt.grafana.com/gpg-full.key
+    dest: /etc/apt/keyrings/grafana.asc
+    mode: "0644"
+    force: false
+  when: ansible_os_family == 'Debian'
+
+- name: Add Grafana APT repository
+  ansible.builtin.deb822_repository:
+    name: grafana
+    types: deb
+    uris: https://apt.grafana.com
+    suites: stable
+    components: main
+    architectures: "{{ 'amd64' if ansible_architecture == 'x86_64' else ansible_architecture }}"
+    signed_by: /etc/apt/keyrings/grafana.asc
+    mode: "0644"
+    state: present
+  notify: update index
+  when: ansible_os_family == 'Debian'
+
+- name: Flush handlers to update index
+  ansible.builtin.meta: flush_handlers
+  when: ansible_os_family == 'Debian'

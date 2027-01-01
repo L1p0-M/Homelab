@@ -1,0 +1,58 @@
+logging {
+  level = "warn"
+}
+
+{% if "docker_hosts" in groups and inventory_hostname in groups["docker_hosts"] %}
+discovery.docker "linux" {
+  host = "unix:///var/run/docker.sock"
+}
+
+loki.source.docker "read" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.docker_jobs.output
+  forward_to = [loki.write.monitoring.receiver]
+}
+
+discovery.relabel "docker_jobs" {
+  targets = discovery.docker.linux.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "job"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_log_stream"]
+    target_label  = "stream"
+  }
+}
+{% endif %}
+
+loki.relabel "journal" {
+  forward_to = []
+
+  rule {
+    source_labels = ["__journal__systemd_unit"]
+    target_label  = "unit"
+  }
+}
+
+loki.source.journal "read"  {
+  forward_to    = [loki.write.monitoring.receiver]
+  relabel_rules = loki.relabel.journal.rules
+  labels        = {
+    component = "loki.source.journal",
+    job       = "systemd-journal",
+  }
+}
+
+
+loki.write "monitoring" {
+  endpoint {
+    url = "http://192.168.1.26:3100/loki/api/v1/push"
+  }
+  external_labels = {
+    instance = constants.hostname,
+  }
+}

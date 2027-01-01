@@ -4,3 +4,19 @@
     name: "{{ 'sshd' if ansible_os_family == 'Alpine' else 'ssh' }}"
     state: restarted
   listen: "restart ssh"
+
+- name: Update Package Index
+  ansible.builtin.apt:
+    update_cache: true
+  listen: "update index"
+
+- name: Reload systemd
+  ansible.builtin.systemd:
+    daemon_reload: true
+  listen: "reload systemd"
+
+- name: Restart alloy
+  ansible.builtin.service:
+    name: alloy
+    state: restarted
+  listen: "restart alloy"
