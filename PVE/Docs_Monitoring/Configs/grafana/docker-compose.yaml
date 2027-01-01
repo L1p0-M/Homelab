@@ -33,19 +33,6 @@ services:
     volumes:
       - /dockerconfig/grafana/config/grafana:/var/lib/grafana
 
-  cadvisor:
-    container_name: cadvisor
-    image: gcr.io/cadvisor/cadvisor:v0.55.1
-    restart: unless-stopped
-    volumes:
-      - "/:/rootfs:ro"
-      - "/var/run:/var/run:ro"
-      - "/sys:/sys:ro"
-      - "/var/lib/docker/:/var/lib/docker:ro"
-      - "/dev/disk/:/dev/disk:ro"
-    privileged: true
-    devices:
-      - "/dev/kmsg"
   prometheus-pve-exporter:
     container_name: pve-exporter
     restart: unless-stopped
