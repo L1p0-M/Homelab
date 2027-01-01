@@ -1,0 +1,47 @@
+---
+- name: Install alloy
+  ansible.builtin.apt:
+    name: alloy
+    state: present
+  notify: reload systemd
+  when: ansible_os_family == 'Debian'
+
+- name: Make sure alloy user exists
+  ansible.builtin.user:
+    name: alloy
+    state: present
+    system: true
+    shell: /usr/sbin/nologin
+    create_home: false
+    append: true
+    groups:
+      - adm
+      - systemd-journal
+  when: ansible_os_family == 'Debian'
+
+- name: Add alloy user to docker group
+  ansible.builtin.user:
+    name: alloy
+    groups: docker
+    append: true
+  when: ansible_os_family == 'Debian' and "docker_hosts" in groups and inventory_hostname in groups["docker_hosts"]
+
+- name: Configure alloy
+  ansible.builtin.template:
+    src: config.alloy.j2
+    dest: /etc/alloy/config.alloy
+    owner: root
+    group: root
+    mode: "0644"
+  notify: restart alloy
+  when: ansible_os_family == 'Debian'
+
+- name: Flush handlers to restart alloy
+  ansible.builtin.meta: flush_handlers
+
+- name: Ensure alloy service is enabled and started
+  ansible.builtin.service:
+    name: alloy
+    state: started
+    enabled: true
+  when: ansible_os_family == 'Debian'
