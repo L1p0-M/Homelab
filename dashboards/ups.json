@@ -1965,7 +1965,10 @@
       }
     },
     "preload": false,
-    "tags": [],
+    "tags": [
+      "prometheus",
+      "ups"
+    ],
     "timeSettings": {
       "autoRefresh": "",
       "autoRefreshIntervals": [
