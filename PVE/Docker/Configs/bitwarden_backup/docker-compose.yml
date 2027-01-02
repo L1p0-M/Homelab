@@ -1,7 +1,7 @@
 ---
 services:
   bitwarden_backup:
-    image: bruceforce/vaultwarden-backup:2.1.7
+    image: bruceforce/vaultwarden-backup:2.1.8
     container_name: BitWarden-backup
     network_mode: bridge
     restart: unless-stopped
