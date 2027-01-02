@@ -75,7 +75,8 @@ Homelab/
 │
 ├── PVE/                       # Configs & Documentation of the Main Node
 ├── AI/                        # Configs & Documentation of the AI Node
-├── secrets/                   # SOPS Encrypted Infrastructure secrets      
+├── secrets/                   # SOPS Encrypted Infrastructure secrets
+├── dashboards/                # Grafana Dashboards
 ├── assets/                    # Repo assets
 ├── .gitignore                 # gitignore file
 ├── renovate.json              # Renovate auto-update config
@@ -124,6 +125,8 @@ Data integrity and high availability are core priorities of this homelab archite
 System health and performance are continuously tracked via a centralized observability stack:
 
 **Metrics Collection:** Prometheus + Node Exporters (PVE, Docker, IPMI, NUT metrics, etc.).
+
+**Log Collection:** Centralized Log collection across every host and docker container with `Loki` and `Alloy`. 
 
 **Visualization:** Grafana dashboards for monitoring CPU/RAM/Network usage, ZFS pool and UPS status, hardware temperatures.
 
