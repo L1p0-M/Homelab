@@ -1250,7 +1250,11 @@
       }
     },
     "preload": false,
-    "tags": [],
+    "tags": [
+      "docker",
+      "prometheus",
+      "cadvisor"
+    ],
     "timeSettings": {
       "autoRefresh": "",
       "autoRefreshIntervals": [
