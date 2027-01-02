@@ -28582,7 +28582,10 @@
     "links": [],
     "liveNow": false,
     "preload": false,
-    "tags": [],
+    "tags": [
+      "prometheus",
+      "node-exporter"
+    ],
     "timeSettings": {
       "autoRefresh": "",
       "autoRefreshIntervals": [
