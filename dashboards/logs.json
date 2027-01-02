@@ -258,7 +258,11 @@
       }
     },
     "preload": false,
-    "tags": [],
+    "tags": [
+      "loki",
+      "logs",
+      "alloy"
+    ],
     "timeSettings": {
       "autoRefresh": "",
       "autoRefreshIntervals": [
