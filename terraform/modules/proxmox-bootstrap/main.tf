@@ -58,6 +58,10 @@ resource "proxmox_virtual_environment_vm" "ubuntu_template" {
     user_data_file_id = proxmox_virtual_environment_file.cloud_config.id
   }
 
+  serial_device {
+    device = "socket"
+  }
+
   agent {
     enabled = true
   }
@@ -116,6 +120,10 @@ resource "proxmox_virtual_environment_vm" "alpine_template" {
     interface    = "scsi0"
     size         = 8
     ssd          = true
+  }
+
+  serial_device {
+    device = "socket"
   }
 
   cpu {
