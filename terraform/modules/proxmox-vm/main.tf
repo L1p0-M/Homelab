@@ -18,6 +18,10 @@ resource "proxmox_virtual_environment_vm" "vm" {
     }
   }
 
+  serial_device {
+    device = "socket"
+  }
+
   cpu {
     cores = var.config.cpu_cores
     type  = var.config.cpu_type
